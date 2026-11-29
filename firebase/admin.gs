@@ -248,8 +248,7 @@ function refreshMaterials() {
   const items = parseMaterials(html);
   if (items.length < 20) throw new Error('На сторінці матеріалів не знайдено посилань (' + items.length + '), можливо, змінився вхід');
   const json = JSON.stringify({ updated: new Date().toISOString(), note: 'Покажчик тек «Інтелект України». Приватний, не публікувати.', items: items });
-  const it = DriveApp.getFilesByName(INDEX_NAME);
-  if (it.hasNext()) it.next().setContent(json); else DriveApp.createFile(INDEX_NAME, json, 'application/json');
+  saveIndex(json);
   console.log('Покажчик оновлено: ' + items.length + ' посилань');
 }
 
@@ -270,4 +269,28 @@ function parseMaterials(html) {
     out.push({ g: grade, month: month, group: grp, title: text, id: id, kind: /folders/.test(href) ? 'folder' : 'file' });
   }
   return out;
+}
+
+/** Зберігає покажчик на Диск через Drive API (дозвіл drive.file: лише файли, створені цим скриптом). */
+function saveIndex(json) {
+  const sp = PropertiesService.getScriptProperties();
+  const auth = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
+  const fid = sp.getProperty('INDEX_FILE_ID');
+  if (fid) {
+    const r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files/' + fid + '?uploadType=media', {
+      method: 'patch', contentType: 'application/json; charset=UTF-8', payload: Utilities.newBlob(json).getBytes(),
+      headers: auth, muteHttpExceptions: true });
+    if (r.getResponseCode() < 300) return fid;
+  }
+  const b = 'zt' + Date.now();
+  const body = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+    JSON.stringify({ name: INDEX_NAME, mimeType: 'application/json' }) +
+    '\r\n--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + json + '\r\n--' + b + '--';
+  const r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+    method: 'post', contentType: 'multipart/related; boundary=' + b, payload: Utilities.newBlob(body).getBytes(),
+    headers: auth, muteHttpExceptions: true });
+  if (r.getResponseCode() >= 300) throw new Error('Drive: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
+  const id = JSON.parse(r.getContentText()).id;
+  sp.setProperty('INDEX_FILE_ID', id);
+  return id;
 }
