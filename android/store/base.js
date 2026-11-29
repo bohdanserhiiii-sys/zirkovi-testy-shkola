@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');const fs=require('fs'),path=require('path');const ROOT='/home/claude/shkola';
+exports.open=async(b,vp)=>{const pg=await b.newPage({viewport:vp||{width:412,height:732},deviceScaleFactor:2.625});
+ await pg.route('**/*',r=>{const u=r.request().url();if(u.includes('script.google.com')||u.includes('googleapis')||u.includes('gstatic'))return r.abort();
+  if(u.startsWith('http://t.local/schools.json'))return r.fulfill({path:path.join(ROOT,'data/schools.json')});
+  if(u.startsWith('http://t.local/data.js'))return r.fulfill({path:path.join(ROOT,'data.js')});
+  if(u.startsWith('http://t.local/'))return r.fulfill({path:path.join(ROOT,'src/app/index.html')});return r.fulfill({status:404,body:''})});
+ await pg.goto('http://t.local/');await pg.waitForSelector('#rg');return pg};
+exports.reg=async(pg,cls,letter,fn,ln)=>{await pg.fill('#fn',fn);await pg.fill('#ln',ln);
+ const o=await pg.locator('#rg option').allInnerTexts();await pg.selectOption('#rg',String(o.findIndex(t=>t.includes('Київська'))-1));
+ const c=await pg.locator('#cy option').allInnerTexts();await pg.selectOption('#cy',String(c.findIndex(t=>t==='Київ')-1));
+ await pg.selectOption('#sl',{index:2});await pg.selectOption('#cn',cls);await pg.selectOption('#cb',letter);await pg.click('#go');await pg.waitForTimeout(1500)};
+exports.dump=async pg=>(await pg.evaluate(()=>[...document.querySelectorAll('#app button,#app [onclick]')].map(e=>(e.id||'')+'|'+(e.getAttribute('onclick')||'')+'|'+e.innerText.replace(/\s+/g,' ').slice(0,40))));
