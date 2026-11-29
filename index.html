@@ -295,7 +295,7 @@ select{font:inherit;color:inherit;border:3px solid var(--line);border-radius:var
 <script>
 "use strict";
 /* ---------- Config ---------- */
-const APP_VERSION="2.1";
+const APP_VERSION="2.2";
 // Ready-made greetings kids can send each other (no free text). Only append: the index is stored on the server.
 const GREETS=["🎂 З днем народження!","⭐ Ти молодець!","🏆 Вітаю з перемогою!","💪 Так тримати!","🏁 Давай змагатися!","🤝 Ти класний друг!","🎄 Зі святом!","😊 Гарного дня!"];
 const MONTHS=["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"];
@@ -397,7 +397,6 @@ function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)P
 // «Тест Тест» і подібні — це перевірки дорослих, а не учні: такі профілі автоматично стають тестовими
 const TEST_NAME=/^\s*(тест|test)\s*$/i;
 const LETTERS=["А","Б","В","Г","Д","Е","Є","Ж","З","И","І","К","Л","М"];
-const CITIES=["Київ","Харків","Одеса","Дніпро","Львів","Запоріжжя","Кривий Ріг","Миколаїв","Вінниця","Полтава","Чернігів","Черкаси","Хмельницький","Житомир","Суми","Рівне","Івано-Франківськ","Тернопіль","Кропивницький","Луцьк","Біла Церква","Кременчук","Ужгород","Чернівці","Херсон","Бровари","Ірпінь","Буча","Бориспіль","Кам'янське","Павлоград","Мукачево","Умань","Ковель","Дрогобич"];
 const isTestName=r=>!!r&&(TEST_NAME.test(r.first||"")||TEST_NAME.test(r.last||""));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
 const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -441,8 +440,9 @@ const fullName=p=>(p.first+" "+p.last).trim();
 const sn=(f,l)=>(String(f||"")+(l?" "+String(l).trim().charAt(0).toUpperCase()+".":"")).trim();   // «Богдан С.» — так ім'я бачать інші
 const normCity=s=>String(s||"").trim().replace(/^(м\.|місто|смт\.?|с\.)\s*/i,"").replace(/\s+/g," ").toLowerCase().replace(/(^|[\s\-])\S/g,x=>x.toUpperCase());
 const gradeOf=p=>Math.min(11,Math.max(1,parseInt(String((p&&p.cls)||"2"),10)||2));
-const roomOf=p=>p&&p.test?"TEST":normCity(p.city)+"|"+String(p.school||"").trim()+"|"+normCls(p.cls);   // клас = місто + школа + клас і літера
-const clsLabel=p=>normCls(p.cls)+(p.school?", школа №"+p.school:"")+(p.city?", "+normCity(p.city):"");
+// клас = школа зі списку (sid) + клас і літера; для шкіл поза списком — місто + школа + клас
+const roomOf=p=>p&&p.test?"TEST":p&&p.sid?"S"+p.sid+"|"+normCls(p.cls):normCity(p.city)+"|"+String(p.school||"").trim().toLowerCase()+"|"+normCls(p.cls);
+const clsLabel=p=>normCls(p.cls)+(p.school?", "+(p.sid||!/^\d/.test(p.school)?p.school:"школа №"+p.school):"")+(p.city?", "+normCity(p.city):"");
 async function getJSON(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||8000);try{const r=await fetch(url,{cache:"no-store",signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
 
 /* ---------- Navigation (Android back button calls ztBack) ---------- */
@@ -480,6 +480,13 @@ function loadData(){
 async function ensureGrade(){
   const g=gradeOf(P.profile);if(DB&&(DB.grade||2)===g)return true;
   try{const d=await getJSON(SITE+"data/grade"+g+".json?"+Date.now(),15000);try{localStorage.setItem("zts-data",JSON.stringify(d))}catch(e){}DB=prep(d);FACT=pickFact();return true}catch(e){return false}}
+
+// Перелік шкіл-учасниць (область → місто → школа): спершу з додатку, потім із сайту
+let SCHOOLS=null;
+async function loadSchools(){
+  if(SCHOOLS)return SCHOOLS;
+  for(const u of ["schools.json",SITE+"data/schools.json"]){try{const d=await getJSON(u,10000);if(d&&d.r&&d.r.length){SCHOOLS=d;return d}}catch(e){}}
+  return null}
 
 /* ---------- Сповіщення про нові повідомлення в чаті (коли додаток відкритий) ---------- */
 let chatAudio=null;
@@ -738,6 +745,54 @@ function chat(){
 }
 
 /* ---------- Screens ---------- */
+// Вибір школи: область → місто → школа зі списку; «Моєї школи немає» — ручне введення
+const OTHER="__other";
+async function schoolForm(p){
+  const box=$('schoolBox');if(!box)return;
+  const d=await loadSchools();
+  if(!$('schoolBox'))return;
+  const opt=(v,t,sel)=>`<option value="${esc(v)}" ${sel?"selected":""}>${esc(t)}</option>`;
+  const manual=()=>`<div id="manBox" style="display:grid;gap:10px">
+    <label class="field">Місто або село<input id="ct" maxlength="40" value="${esc(p.sid?"":p.city||"")}" placeholder="Наприклад, Київ"></label>
+    <label class="field">Школа (номер або назва)<input id="sc" maxlength="60" value="${esc(p.sid?"":p.school||"")}" placeholder="Наприклад, 123 або Ліцей «Успіх»"></label></div>`;
+  if(!d){box.innerHTML=`<p class="s">Не вдалося завантажити перелік шкіл — введи вручну.</p>`+manual();return}
+  const R=d.r;
+  let ri=Math.max(-1,R.findIndex(r=>r.n===p.region)),ci=-1,sv="";
+  if(ri>=0){ci=R[ri].c.findIndex(c=>c.n===p.city);if(ci<0&&p.sid)ci=R[ri].c.findIndex(c=>c.s.some(s=>s[0]===p.sid))}
+  if(ri>=0&&p.sid)sv=p.sid;else if(p.school&&!p.sid&&p.city)sv=OTHER;
+  const draw=()=>{
+    const r=R[ri],c=r&&R[ri].c[ci];
+    box.innerHTML=`<div style="display:grid;gap:10px">
+      <label class="field">Область<select id="rg">${opt("","— обери область —",ri<0)}${R.map((x,i)=>opt(i,x.n,i===ri)).join("")}</select></label>
+      ${r?`<label class="field">Місто або село<select id="cy">${opt("","— обери місто —",ci<0)}${r.c.map((x,i)=>opt(i,x.n,i===ci)).join("")}</select></label>`:""}
+      ${c?`<label class="field">Школа<select id="sl">${opt("","— обери школу —",!sv)}${c.s.map(x=>opt(x[0],x[1],x[0]===sv)).join("")}${opt(OTHER,"Моєї школи немає в списку",sv===OTHER)}</select></label>
+        ${sv&&sv!==OTHER?`<p class="s" style="font-size:13px;margin:-4px 0 0">${esc((c.s.find(x=>x[0]===sv)||[])[2]||"")}</p>`:""}`:""}
+      ${r&&!c?`<button class="link" id="noSch" style="justify-self:start">Мого міста немає в списку</button>`:""}
+      ${sv===OTHER?manual():""}</div>`;
+    const on=(id,f)=>{const e=$(id);if(e)e.onchange=f};
+    on('rg',e=>{ri=e.target.value===""?-1:+e.target.value;ci=-1;sv="";draw()});
+    on('cy',e=>{ci=e.target.value===""?-1:+e.target.value;sv="";draw()});
+    on('sl',e=>{sv=e.target.value;draw()});
+    const ns=$('noSch');if(ns)ns.onclick=()=>{box.innerHTML=manual()+`<button class="link" id="backList" style="justify-self:start">Повернутися до списку шкіл</button>`;$('backList').onclick=draw};
+  };
+  draw();
+  schoolPick.get=()=>({R,ri,ci,sv});
+}
+function schoolPick(){
+  const man=()=>{const city=normCity(($('ct')||{}).value||""),school=String(($('sc')||{}).value||"").trim().replace(/^№\s*/,"").replace(/\s+/g," ");
+    if(!/^[\p{L}'’ʼ\- ]{2,40}$/u.test(city))return {err:"Напиши своє місто або село"};
+    if(school.length<1)return {err:"Напиши номер або назву школи"};
+    return {city,school}};
+  const st=schoolPick.get&&schoolPick.get();
+  if(!st||$('manBox')&&!$('rg'))return man();
+  const {R,ri,ci,sv}=st;
+  if(ri<0)return {err:"Обери свою область"};
+  if(ci<0)return {err:"Обери своє місто або село"};
+  if(!sv)return {err:"Обери свою школу"};
+  const r=R[ri],c=r.c[ci];
+  if(sv===OTHER){const m=man();if(m.err)return m;return Object.assign(m,{region:r.n})}
+  const s=c.s.find(x=>x[0]===sv);
+  return {region:r.n,city:c.x?"":c.n,sid:s[0],school:s[1]}}
 function setup(step){
   const p=P.profile||{first:"",last:"",cls:"",city:"",school:""};
   const pc=String(p.cls||"").match(/^(\d{1,2})\s*[-–]?\s*(\S?)/)||[];
@@ -749,9 +804,7 @@ function setup(step){
     <p class="s" style="text-align:center;font-size:12px;opacity:.75">Зіркові тести · автор додатку BSA</p>
     <label class="field">Ім'я<input id="fn" autocomplete="given-name" maxlength="20" value="${esc(p.first)}" placeholder="Наприклад, Максим"></label>
     <label class="field">Прізвище<input id="ln" autocomplete="family-name" maxlength="24" value="${esc(p.last)}" placeholder="Наприклад, Коваленко"></label>
-    <label class="field">Місто або село<input id="ct" list="cities" autocomplete="address-level2" maxlength="40" value="${esc(p.city||"")}" placeholder="Наприклад, Київ"></label>
-    <datalist id="cities">${CITIES.map(c=>`<option value="${c}">`).join("")}</datalist>
-    <label class="field">Номер школи<input id="sc" inputmode="numeric" maxlength="4" value="${esc(p.school||"")}" placeholder="Наприклад, 123"></label>
+    <div id="schoolBox"><p class="s" style="text-align:center">Завантажую перелік шкіл…</p></div>
     <div class="field">Клас<div class="bdrow"><select id="cn" aria-label="Клас"><option value="">Клас</option>${Array.from({length:11},(_,i)=>`<option ${+pc[1]===i+1?"selected":""}>${i+1}</option>`).join("")}</select>
       <select id="cb" aria-label="Літера"><option value="">Літера</option>${LETTERS.map(x=>`<option ${pc[2]&&pc[2].toUpperCase()===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
     <div class="field">День народження <span class="s" style="font-weight:600">(можна не вказувати — тоді однокласники не зможуть привітати)</span>
@@ -759,20 +812,21 @@ function setup(step){
       <select id="bdm" aria-label="Місяць"><option value="">Місяць</option>${MONTHS_N.map((x,i)=>`<option value="${i+1}" ${p.bd&&+p.bd.slice(0,2)===i+1?'selected':''}>${x}</option>`).join('')}</select></div></div>
     <p class="err" id="er"></p>
     <button class="cta" id="go" style="margin-top:auto">Далі ›</button>`,P.profile?heroScreen:null);
+    schoolForm(p);
     $('go').onclick=()=>{
-      const f=$('fn').value.trim().replace(/\s+/g," "),l=$('ln').value.trim().replace(/\s+/g," "),city=normCity($('ct').value),school=$('sc').value.trim().replace(/^№\s*/,""),c=$('cn').value&&$('cb').value?$('cn').value+"-"+$('cb').value:"";
+      const f=$('fn').value.trim().replace(/\s+/g," "),l=$('ln').value.trim().replace(/\s+/g," "),c=$('cn').value&&$('cb').value?$('cn').value+"-"+$('cb').value:"";
+      const pick=schoolPick();let city=pick.city,school=pick.school;
       const okName=s=>/^[\p{L}'’ʼ\- ]{2,24}$/u.test(s);
       if(!okName(f)){$('er').textContent="Напиши своє ім'я (лише букви)";return}
       if(!okName(l)){$('er').textContent="Напиши своє прізвище (лише букви)";return}
-      const isTest=/^(тест|test)$/i.test(city)||TEST_NAME.test(f)||TEST_NAME.test(l);
-      if(!isTest&&!/^[\p{L}'’ʼ\- ]{2,40}$/u.test(city)){$('er').textContent="Напиши своє місто або село";return}
-      if(!isTest&&!/^\d{1,4}[\p{L}]?$/u.test(school)){$('er').textContent="Напиши номер школи, наприклад 123";return}
+      const isTest=TEST_NAME.test(f)||TEST_NAME.test(l);
+      if(!isTest&&pick.err){$('er').textContent=pick.err;return}
       if(!isTest&&!c){$('er').textContent="Обери клас і літеру, наприклад 2 і А";return}
       const bdD=+$('bdd').value,bdM=+$('bdm').value;
       if((bdD||bdM)&&(!bdD||!bdM||bdD>[31,29,31,30,31,30,31,31,30,31,30,31][bdM-1])){$('er').textContent="Обери і день, і місяць народження (або залиш обидва порожніми)";return}
       const bd=bdD?String(bdM).padStart(2,"0")+"-"+String(bdD).padStart(2,"0"):"";
       const cap=s=>s.split(/([\- ])/).map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join("");
-      P.profile=Object.assign(P.profile||{id:(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)),world:null,face:"🐱",off:[]},{first:cap(f),last:cap(l),bd,city,school,cls:c||(P.profile&&P.profile.cls)||"2-А",test:isTest});
+      P.profile=Object.assign(P.profile||{id:(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)),world:null,face:"🐱",off:[]},{first:cap(f),last:cap(l),bd,city,school,region:pick.region||"",sid:pick.sid||"",cls:c||(P.profile&&P.profile.cls)||"2-А",test:isTest});
       const fresh=!P.profile.world&&!P.xp&&!isTest;
       save();
       $('go').disabled=true;$('go').textContent="Зачекай…";
