@@ -295,7 +295,7 @@ select{font:inherit;color:inherit;border:3px solid var(--line);border-radius:var
 <script>
 "use strict";
 /* ---------- Config ---------- */
-const APP_VERSION="2.0";
+const APP_VERSION="2.1";
 // Ready-made greetings kids can send each other (no free text). Only append: the index is stored on the server.
 const GREETS=["🎂 З днем народження!","⭐ Ти молодець!","🏆 Вітаю з перемогою!","💪 Так тримати!","🏁 Давай змагатися!","🤝 Ти класний друг!","🎄 Зі святом!","😊 Гарного дня!"];
 const MONTHS=["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"];
@@ -385,7 +385,7 @@ function unlocksAt(w,l){const W=WORLDS[w];const out=W.items.filter(i=>i.l===l).m
 function applyWorld(){if(P.profile&&P.profile.world)document.documentElement.dataset.world=P.profile.world;else delete document.documentElement.dataset.world;if(DB&&typeof applyHoliday==="function")applyHoliday()}
 
 /* ---------- Progress (this device) ---------- */
-const KEY="zirkovi-testy-v1";
+const KEY="zirkovi-testy-shkola-v1";   // окремо від додатку 2-А (той самий сайт github.io)
 let P={stars:0,best:{},stickers:[],days:[],log:{},misses:[],xp:0,sx:{},profile:null,cfg:{},lb:null,
   hst:{},hseen:{},fseen:[],use:{},inbox:[],inSeen:"",sent:{},bdSeen:"",
   mq:[],wl:{},ws:0,wk:"",warm:{},cg:{}};
@@ -474,12 +474,12 @@ function prep(d){if(!d||!d.weeks)return d;const all=d.all||d.weeks,t=today();
 function loadData(){
   const g=P.profile?gradeOf(P.profile):0,ok=d=>d&&(!g||(d.grade||2)===g);   // дані лише свого класу
   let best=ok(window.ZT_DATA)?window.ZT_DATA:null;
-  try{const c=JSON.parse(localStorage.getItem("zt-data")||"null");if(ok(c)&&(!best||c.updated>best.updated))best=c}catch(e){}
+  try{const c=JSON.parse(localStorage.getItem("zts-data")||"null");if(ok(c)&&(!best||c.updated>best.updated))best=c}catch(e){}
   return best}
 // Після реєстрації або зміни класу — завантажити питання свого класу
 async function ensureGrade(){
   const g=gradeOf(P.profile);if(DB&&(DB.grade||2)===g)return true;
-  try{const d=await getJSON(SITE+"data/grade"+g+".json?"+Date.now(),15000);try{localStorage.setItem("zt-data",JSON.stringify(d))}catch(e){}DB=prep(d);FACT=pickFact();return true}catch(e){return false}}
+  try{const d=await getJSON(SITE+"data/grade"+g+".json?"+Date.now(),15000);try{localStorage.setItem("zts-data",JSON.stringify(d))}catch(e){}DB=prep(d);FACT=pickFact();return true}catch(e){return false}}
 
 /* ---------- Сповіщення про нові повідомлення в чаті (коли додаток відкритий) ---------- */
 let chatAudio=null;
@@ -508,7 +508,7 @@ setInterval(chatWatch,15000);document.addEventListener('visibilitychange',()=>{i
 async function refreshRemote(){
   try{const cfg=await getJSON(SITE+"config.json?"+Date.now(),6000);P.cfg=Object.assign({lb:DEFAULT_LB},cfg||{});if(!P.cfg.lb)P.cfg.lb=DEFAULT_LB;save()}catch(e){}
   try{const d=await getJSON(SITE+"data/grade"+gradeOf(P.profile)+".json?"+Date.now(),12000);
-    if(d&&d.weeks&&(!DB||d.updated>DB.updated)){try{localStorage.setItem("zt-data",JSON.stringify(d))}catch(e){}DB=prep(d);if(onHome)home()}}catch(e){}
+    if(d&&d.weeks&&(!DB||d.updated>DB.updated)){try{localStorage.setItem("zts-data",JSON.stringify(d))}catch(e){}DB=prep(d);if(onHome)home()}}catch(e){}
   if(onHome)home();
   await sync();
   if(P.profile){try{await fetchBoard();await fetchChat()}catch(e){}if(onHome&&!document.querySelector('.modal,.hsplash')){if(!dupCheck())home()}}
@@ -1642,22 +1642,22 @@ let CODE_READY=null;
 async function codeUpdate(){
   try{const r=await fetch(SITE+"index.html?u="+Date.now(),{cache:"no-store"});if(!r.ok)return;const html=await r.text();
     const m=html.match(/const APP_VERSION="([\d.]+)"/);
-    if(!m||!vGt(m[1],APP_VERSION)||m[1]===localStorage.getItem("zt-bad")||!/<\/html>\s*$/.test(html)||!html.includes("function boot()"))return;
-    if(AB){let c=null;try{c=JSON.parse(localStorage.getItem("zt-code")||"null")}catch(e){}
-      if(!c||c.v!==m[1]){localStorage.setItem("zt-code",JSON.stringify({v:m[1],html,at:Date.now()}));localStorage.removeItem("zt-try")}}
+    if(!m||!vGt(m[1],APP_VERSION)||m[1]===localStorage.getItem("zts-bad")||!/<\/html>\s*$/.test(html)||!html.includes("function boot()"))return;
+    if(AB){let c=null;try{c=JSON.parse(localStorage.getItem("zts-code")||"null")}catch(e){}
+      if(!c||c.v!==m[1]){localStorage.setItem("zts-code",JSON.stringify({v:m[1],html,at:Date.now()}));localStorage.removeItem("zts-try")}}
     CODE_READY=m[1];applyUpdate()}catch(e){}
 }
 // Нова версія застосовується сама, коли дитина на головному екрані (не посеред тесту чи гри)
 function applyUpdate(){
   if(!CODE_READY||!onHome||document.visibilityState!=="visible"||document.querySelector('.modal,.hsplash,.ctoast'))return;
-  try{if(sessionStorage.getItem("zt-skip")===CODE_READY)return}catch(e){}
-  try{localStorage.setItem("zt-upd",CODE_READY)}catch(e){}
+  try{if(sessionStorage.getItem("zts-skip")===CODE_READY)return}catch(e){}
+  try{localStorage.setItem("zts-upd",CODE_READY)}catch(e){}
   if(AB)location.replace("index.html");else location.replace(location.pathname+"?u="+Date.now());
 }
 function infoToast(html){const el=document.createElement('button');el.className='ctoast';el.innerHTML=html;el.onclick=()=>el.remove();document.body.appendChild(el);
   setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},5000)}
-function updNotice(){let v=null;try{v=localStorage.getItem("zt-upd");localStorage.removeItem("zt-upd")}catch(e){}
-  if(v&&v!==APP_VERSION){try{sessionStorage.setItem("zt-skip",v)}catch(e){}return}   // не вдалося — не перезавантажуємо по колу
+function updNotice(){let v=null;try{v=localStorage.getItem("zts-upd");localStorage.removeItem("zts-upd")}catch(e){}
+  if(v&&v!==APP_VERSION){try{sessionStorage.setItem("zts-skip",v)}catch(e){}return}   // не вдалося — не перезавантажуємо по колу
   if(v&&v===APP_VERSION)setTimeout(()=>infoToast(`<span class="cf">✨</span><span class="cb"><b>Додаток оновився</b><span>Версія ${esc(APP_VERSION)} — нове вже всередині!</span></span>`),1200)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>{CODE_READY?applyUpdate():codeUpdate()},2500)});
 setInterval(()=>{CODE_READY?applyUpdate():codeUpdate()},20*60000);
@@ -1666,9 +1666,9 @@ setInterval(()=>{CODE_READY?applyUpdate():codeUpdate()},20*60000);
 function boot(){
   load();DB=prep(loadData());
   if(!DB){app.innerHTML=`<h1>Зіркові тести</h1><p>Завантажую питання… Перевір інтернет.</p>`;
-    getJSON(SITE+"data/grade"+gradeOf(P.profile)+".json",15000).then(d=>{DB=prep(d);try{localStorage.setItem("zt-data",JSON.stringify(d))}catch(e){}FACT=pickFact();countLaunch();applyWorld();home();refreshRemote()}).catch(()=>{app.innerHTML=`<h1>Зіркові тести</h1><p>Не вдалося завантажити питання. Підключись до інтернету і відкрий ще раз.</p>`});return}
+    getJSON(SITE+"data/grade"+gradeOf(P.profile)+".json",15000).then(d=>{DB=prep(d);try{localStorage.setItem("zts-data",JSON.stringify(d))}catch(e){}FACT=pickFact();countLaunch();applyWorld();home();refreshRemote()}).catch(()=>{app.innerHTML=`<h1>Зіркові тести</h1><p>Не вдалося завантажити питання. Підключись до інтернету і відкрий ще раз.</p>`});return}
   FACT=pickFact();countLaunch();applyWorld();home();refreshRemote();setTimeout(()=>sendUse(false),4000);
-  try{localStorage.removeItem("zt-try")}catch(e){}updNotice();setTimeout(codeUpdate,6000);
+  try{localStorage.removeItem("zts-try")}catch(e){}updNotice();setTimeout(codeUpdate,6000);
 }
 boot();
 </script>

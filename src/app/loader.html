@@ -8,12 +8,12 @@
   var B="__BUNDLED__",c=null,t=0;
   function gt(a,b){a=String(a).split(".").map(Number);b=String(b).split(".").map(Number);
     for(var i=0;i<Math.max(a.length,b.length);i++){var x=a[i]||0,y=b[i]||0;if(x!==y)return x>y}return false}
-  try{c=JSON.parse(localStorage.getItem("zt-code")||"null");t=+(localStorage.getItem("zt-try")||0)}catch(e){}
+  try{c=JSON.parse(localStorage.getItem("zts-code")||"null");t=+(localStorage.getItem("zts-try")||0)}catch(e){}
   if(c&&c.html&&gt(c.v,B)&&t<2){
-    try{localStorage.setItem("zt-try",String(t+1))}catch(e){}
+    try{localStorage.setItem("zts-try",String(t+1))}catch(e){}
     setTimeout(function(){document.open();document.write(c.html);document.close()},0);
   }else{
-    try{if(c&&t>=2)localStorage.setItem("zt-bad",String(c.v));if(c)localStorage.removeItem("zt-code");localStorage.removeItem("zt-try")}catch(e){}
+    try{if(c&&t>=2)localStorage.setItem("zts-bad",String(c.v));if(c)localStorage.removeItem("zts-code");localStorage.removeItem("zts-try")}catch(e){}
     location.replace("app.html");
   }
 })();
