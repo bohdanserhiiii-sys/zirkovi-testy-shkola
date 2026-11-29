@@ -1,0 +1,43 @@
+plugins { id 'com.android.application' }
+// Firebase (push-сповіщення) вмикається, щойно в android/app з'явиться google-services.json
+if (file('google-services.json').exists()) { apply plugin: 'com.google.gms.google-services' }
+
+def ver = (project.findProperty('appVersion') ?: '2.0').toString()
+def code = (project.findProperty('versionCode') ?: '1').toString().toInteger()
+
+android {
+    namespace 'ua.bsa.zirkovitesty'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'ua.bsa.zirkovitesty'
+        minSdk 24
+        targetSdk 36
+        versionCode code
+        versionName ver
+    }
+    signingConfigs {
+        upload {
+            def ks = System.getenv('UPLOAD_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('UPLOAD_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('UPLOAD_KEY_ALIAS') ?: 'upload'
+                keyPassword System.getenv('UPLOAD_KEY_PASSWORD') ?: System.getenv('UPLOAD_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('UPLOAD_KEYSTORE')) signingConfig signingConfigs.upload
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation platform('com.google.firebase:firebase-bom:34.0.0')
+    implementation 'com.google.firebase:firebase-messaging'
+}
