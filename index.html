@@ -295,7 +295,7 @@ select{font:inherit;color:inherit;border:3px solid var(--line);border-radius:var
 <script>
 "use strict";
 /* ---------- Config ---------- */
-const APP_VERSION="3.1";
+const APP_VERSION="3.2";
 // Ready-made greetings kids can send each other (no free text). Only append: the index is stored on the server.
 const GREETS=["🎂 З днем народження!","⭐ Ти молодець!","🏆 Вітаю з перемогою!","💪 Так тримати!","🏁 Давай змагатися!","🤝 Ти класний друг!","🎄 Зі святом!","😊 Гарного дня!"];
 const MONTHS=["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"];
@@ -1192,7 +1192,7 @@ function teenHome(){
   screen(`
   ${upd?`<div class="banner">Є нова версія додатка<button id="upd">Оновити</button></div>`:''}
   <div class="top"><span class="grow"><span class="t" style="display:block;font-size:20px">${esc(fullName(p))}</span><span class="s">${esc(clsLabel(p))}</span></span><span class="pill">${st>1?st+" дн. поспіль":"🎓"}</span></div>
-  ${!DB.weeks.length?`<div class="row" style="cursor:default"><span class="ic">📅</span><span class="grow"><span class="t">Тести для ${gradeOf(p)} класу готуються</span><span class="topics">Нові теми з'являються щосуботи — разом із матеріалами «Інтелекту України». Поки можна відкрити довідник правил.</span></span></div>`:''}
+  ${!DB.weeks.length?`<div class="row" style="cursor:default"><span class="ic">📅</span><span class="grow"><span class="t">Тести для ${gradeOf(p)} класу готуються</span><span class="topics">Нові теми з'являються щосуботи. Поки можна відкрити довідник правил.</span></span></div>`:''}
   ${cur?`<button class="row" data-w="${cur.id}"><span class="ic" style="background:var(--sun);color:var(--sun-ink)">📝</span><span class="grow"><span class="t">Тест тижня: ${esc(weekLabel(cur))}</span><span class="topics">${Object.values(cur.subjects).map(x=>x.name).join(" · ")}</span></span><span aria-hidden="true">›</span></button>`:''}
   ${P.mq.length?`<button class="row" id="fix"><span class="ic" style="background:var(--bad-soft);color:var(--bad)">🔁</span><span class="grow"><span class="t">Розбір помилок</span><span class="topics">${P.mq.length} ${plural(P.mq.length,"питання","питання","питань")} з помилками</span></span><span aria-hidden="true">›</span></button>`:''}
   <div class="grid3">
@@ -1205,7 +1205,6 @@ function teenHome(){
   ${(DB.terms||[]).map(t=>`<button class="row" data-term="${t.id}"><span class="ic">🎯</span><span class="grow"><span class="t">Контрольна: ${esc(t.name)}</span><span class="topics">Питання з усіх тижнів чверті</span></span><span aria-hidden="true">›</span></button>`).join('')}
   ${months.map(m=>`<h3>${esc(m.name)}</h3>`+m.weeks.map(w=>{const sum=Object.keys(w.subjects).reduce((a,k)=>a+bestOf(w.id,k),0),max=Object.keys(w.subjects).length*3;
     return `<button class="row" data-w="${w.id}"><span class="ic">${w.week}</span><span class="grow"><span class="t">${esc(weekLabel(w))}</span></span><span class="stars">${sum}/${max} ★</span></button>`}).join('')).join('')}
-  <button class="row" id="src"><span class="ic">🔗</span><span class="grow"><span class="t">Матеріали на сайті «Інтелект України»</span><span class="topics">Джерело тем. Вхід — логін і пароль від класного керівника</span></span><span aria-hidden="true">›</span></button>
   <div class="foot"><button class="link" id="par">Для батьків</button><button class="link" id="prof">Змінити дані</button><span class="s" style="font-size:12px;align-self:center;opacity:.7">автор: BSA</span></div>`,null);
   onHome=true;
   const on=(id,fn)=>{const b=$(id);if(b)b.onclick=fn};
@@ -1213,9 +1212,8 @@ function teenHome(){
   app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>subjects(DB.weeks.find(w=>w.id===b.dataset.w)));
   app.querySelectorAll('[data-term]').forEach(b=>b.onclick=()=>termScreen(DB.terms.find(t=>t.id===b.dataset.term)));
   on('fix',fixMistakes);on('rls',()=>rulesScreen());on('prg',progressScreen);on('lbd',()=>board());on('cht',()=>{backFn=home;chat()});on('tps',topicSubjects);
-  on('par',parents);on('prof',()=>setup());on('src',()=>openExternal(SOURCE_URL));
+  on('par',parents);on('prof',()=>setup());
 }
-const SOURCE_URL="https://intellect-ukraine.org/parents/materials/";
 function progressScreen(){
   const subs=[...new Set(DB.weeks.flatMap(w=>Object.keys(w.subjects)))];
   const all=Object.values(P.log).reduce((a,l)=>({ok:a.ok+l.ok,all:a.all+l.all}),{ok:0,all:0});
@@ -1227,7 +1225,7 @@ function progressScreen(){
 function rulesScreen(k,ti){
   const R=DB.rules||{};
   if(k===undefined){
-    screen(`${topBar()}<div><h1>Довідник правил</h1><p class="s">${gradeOf(P.profile)} клас · джерело: «Інтелект України»</p></div>
+    screen(`${topBar()}<div><h1>Довідник правил</h1><p class="s">${gradeOf(P.profile)} клас · за шкільною програмою</p></div>
     <label class="field">Пошук<input id="rq" placeholder="Наприклад, апостроф або дискримінант"></label>
     <div id="rres"></div>
     ${Object.keys(R).length?Object.entries(R).map(([c,x])=>`<button class="row" data-rk="${c}"><span class="ic">${(SUBJ_STYLE[c]||{ic:"📘"}).ic}</span><span class="grow"><span class="t">${esc(x.name)}</span><span class="topics">${x.topics.length} ${plural(x.topics.length,"тема","теми","тем")}</span></span><span aria-hidden="true">›</span></button>`).join(''):'<p class="s">Правила для цього класу ще готуються.</p>'}`,home);
@@ -1246,11 +1244,9 @@ function rulesScreen(k,ti){
   screen(`${topBar()}<div><h1>${esc(t.t)}</h1><p class="s">${esc(S.name)}</p></div>
   ${t.rules.map(r=>`<div class="note">${esc(r)}</div>`).join('')}
   ${(t.ex||[]).length?`<h3>Приклади</h3>${t.ex.map(x=>`<div class="note" style="opacity:.85">${esc(x)}</div>`).join('')}`:''}
-  <button class="row" id="fav"><span class="ic">${fav?"⭐":"☆"}</span><span class="grow"><span class="t">${fav?"У вибраному":"Додати у вибране — повторити пізніше"}</span></span></button>
-  <button class="link" id="src">Джерело: матеріали «Інтелект України»</button>`,()=>rulesScreen(k));
+  <button class="row" id="fav"><span class="ic">${fav?"⭐":"☆"}</span><span class="grow"><span class="t">${fav?"У вибраному":"Додати у вибране — повторити пізніше"}</span></span></button>`,()=>rulesScreen(k));
   wireBack(()=>rulesScreen(k));
-  $('fav').onclick=()=>{fav?P.fav.splice(P.fav.indexOf(id),1):P.fav.push(id);save();rulesScreen(k,ti)};
-  $('src').onclick=()=>openExternal(SOURCE_URL)}
+  $('fav').onclick=()=>{fav?P.fav.splice(P.fav.indexOf(id),1):P.fav.push(id);save();rulesScreen(k,ti)}}
 /* ---------- Робота над помилками ---------- */
 function fixMistakes(){
   if(!P.mq.length)return home();
