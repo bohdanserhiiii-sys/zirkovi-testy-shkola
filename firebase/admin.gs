@@ -5,7 +5,7 @@
  *  - кожні 5 хв: ховає повідомлення чату, на які поскаржились; надсилає сповіщення
  *    «нові повідомлення в чаті класу» і «твій хід / запрошення в гру»;
  *  - щогодини: оновлює статистику для екрана «📊 Статистика» (бачить лише той, хто знає код);
- *  - щосуботи о 10:00: сповіщення «нові питання вже в додатку», якщо питання оновилися;
+ *  - щосуботи о 16:00 (після щотижневої задачі Claude): сповіщення «нові питання вже в додатку», якщо питання оновилися;
  *  - щосуботи о 6:00 і щосереди: оновлює покажчик тек з матеріалами Інтелекту (файл «Зіркові тести — покажчик матеріалів.json»
  *    на вашому Диску, бачите лише ви). Сам PDF не копіюється: щотижнева задача Claude читає теки за цим покажчиком.
  *
@@ -33,7 +33,7 @@ function setup() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('tick').timeBased().everyMinutes(5).create();
   ScriptApp.newTrigger('buildStats').timeBased().everyHours(1).create();
-  ScriptApp.newTrigger('weeklyPush').timeBased().onWeekDay(ScriptApp.WeekDay.SATURDAY).atHour(10).inTimezone('Europe/Kyiv').create();
+  ScriptApp.newTrigger('weeklyPush').timeBased().onWeekDay(ScriptApp.WeekDay.SATURDAY).atHour(16).inTimezone('Europe/Kyiv').create();
   ScriptApp.newTrigger('refreshMaterials').timeBased().onWeekDay(ScriptApp.WeekDay.SATURDAY).atHour(6).inTimezone('Europe/Kyiv').create();
   ScriptApp.newTrigger('refreshMaterials').timeBased().onWeekDay(ScriptApp.WeekDay.WEDNESDAY).atHour(18).inTimezone('Europe/Kyiv').create();
   if (!props.getProperty('STATS_CODE')) {
