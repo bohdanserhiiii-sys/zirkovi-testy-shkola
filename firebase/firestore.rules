@@ -32,8 +32,12 @@ service cloud.firestore {
     match /chats/{doc} {
       allow read: if authed();
       allow create, update: if authed()
-        && request.resource.data.keys().hasOnly(['room', 'm', 'h', 'test'])
-        && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(['room', 'm'])
+        && request.resource.data.keys().hasOnly(['room', 'm', 'h', 'test', 't'])
+        && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(['room', 'm', 't'])
+        && (!('t' in request.resource.data) || request.resource.data.t is int)
+        // документ належить саме цьому класу; чат — лише з 5 класу (і тестовий клас)
+        && doc.split('__')[0] == request.resource.data.room.replace('/', '∕')
+        && (request.resource.data.room == 'TEST' || request.resource.data.room.matches('.*[|]([5-9]|1[01])[^0-9|]*'))
         && appendedOne('m', 600)
         && lastOf(request.resource.data.m).u == uid()
         && str(lastOf(request.resource.data.m).x, 200)
@@ -69,6 +73,11 @@ service cloud.firestore {
       allow update: if authed() && uid() in resource.data.pl && request.resource.data.pl == resource.data.pl
         && request.resource.data.a == resource.data.a && request.resource.data.b == resource.data.b;
       allow delete: if authed() && uid() in resource.data.pl;
+    }
+
+    // Статистика для автора: документ із секретним кодом (≥10 знаків) замість назви; пише лише адмін-скрипт
+    match /stats/{k} {
+      allow get: if authed() && k.size() >= 10;
     }
 
     // Скарги на повідомлення: лише створення (читає адмін-скрипт)

@@ -295,7 +295,7 @@ select{font:inherit;color:inherit;border:3px solid var(--line);border-radius:var
 <script>
 "use strict";
 /* ---------- Config ---------- */
-const APP_VERSION="3.0";
+const APP_VERSION="3.1";
 // Ready-made greetings kids can send each other (no free text). Only append: the index is stored on the server.
 const GREETS=["🎂 З днем народження!","⭐ Ти молодець!","🏆 Вітаю з перемогою!","💪 Так тримати!","🏁 Давай змагатися!","🤝 Ти класний друг!","🎄 Зі святом!","😊 Гарного дня!"];
 const MONTHS=["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"];
@@ -440,6 +440,8 @@ const fullName=p=>(p.first+" "+p.last).trim();
 const sn=(f,l)=>(String(f||"")+(l?" "+String(l).trim().charAt(0).toUpperCase()+".":"")).trim();   // «Богдан С.» — так ім'я бачать інші
 const normCity=s=>String(s||"").trim().replace(/^(м\.|місто|смт\.?|с\.)\s*/i,"").replace(/\s+/g," ").toLowerCase().replace(/(^|[\s\-])\S/g,x=>x.toUpperCase());
 const gradeOf=p=>Math.min(11,Math.max(1,parseInt(String((p&&p.cls)||"2"),10)||2));
+// чат класу — лише з 5 класу (для молодших вимкнено)
+const chatOk=()=>!!(P.profile&&(P.profile.test||gradeOf(P.profile)>=5));
 // клас = школа зі списку (sid) + клас і літера; для шкіл поза списком — місто + школа + клас
 const roomOf=p=>p&&p.test?"TEST":p&&p.sid?"S"+p.sid+"|"+normCls(p.cls):normCity(p.city)+"|"+String(p.school||"").trim().toLowerCase()+"|"+normCls(p.cls);
 const clsLabel=p=>normCls(p.cls)+(p.school?", "+(p.sid||!/^\d/.test(p.school)?p.school:"школа №"+p.school):"")+(p.city?", "+normCity(p.city):"");
@@ -501,7 +503,7 @@ function chatToast(list){
   el.onclick=()=>{el.remove();backFn=home;chat()};document.body.appendChild(el);chatDing();
   setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},6000)}
 async function chatWatch(){
-  if(!P.profile||!P.profile.world||document.visibilityState!=="visible"||$('chatlog'))return;
+  if(!P.profile||!P.profile.world||!chatOk()||document.visibilityState!=="visible"||$('chatlog'))return;
   const onBefore=onlineNames().join();
   try{await fetchChat()}catch(e){return}
   if(onlineNames().join()!==onBefore&&onHome&&!document.querySelector('.modal,.hsplash,.ctoast'))home();
@@ -590,13 +592,14 @@ async function watchChat(){
   chatFirst=new Promise(res=>{chatUnsub=f.db.collection("chats").doc(chatDocId(day)).onSnapshot(s=>{CHAT_DOCS[day]=s.data()||{};chatMerge();res(true)},()=>res(false))});
   return chatFirst}
 async function chatSend(text){
+  if(!chatOk())return {ok:false,why:"off"};
   if(P.cfg&&P.cfg.chat===false)return {ok:false,why:"off"};
   const h=kyivHour();if(h<7||h>=21)return {ok:false,why:"night"};
   const now=Date.now(),mine=(P.chat||[]).filter(x=>x.id===fbUid);
   if(mine.some(x=>now-Date.parse(x.t)<5000))return {ok:false,why:"fast"};
   if(mine.filter(x=>kyivDay(new Date(x.t))===kyivDay()).length>=80)return {ok:false,why:"limit"};
   const f=await fbMe(),p=P.profile,mid=Math.random().toString(36).slice(2,10);
-  await f.db.collection("chats").doc(chatDocId(kyivDay())).set({room:chatRoom(),m:f.FV.arrayUnion({mid,u:fbUid,n:sn(p.first,p.last),f:heroFace(p.world,levelOf(P.xp)),x:text.slice(0,200),t:now})},{merge:true});
+  await f.db.collection("chats").doc(chatDocId(kyivDay())).set({room:chatRoom(),t:now,m:f.FV.arrayUnion({mid,u:fbUid,n:sn(p.first,p.last),f:heroFace(p.world,levelOf(P.xp)),x:text.slice(0,200),t:now})},{merge:true});
   return {ok:true,msgId:mid}}
 async function chatReport(mid){P.chatHid=Object.assign(P.chatHid||{},{[mid]:1});save();chatMerge();
   try{const f=await fbMe();await f.db.collection("reports").add({room:chatRoom(),day:kyivDay(),mid,by:fbUid,t:Date.now()})}catch(e){}}
@@ -609,7 +612,8 @@ async function pushMe(pl){
   if(P.rf)row.rf=P.rf;
   await f.db.collection("rooms").doc(r).set({p:{[fbUid]:row}},{merge:true});
   if(pl.bk)await f.db.collection("bk").doc(fbUid).set({room:r,first:p.first,lh:row.lh,bk:pl.bk,upd:Date.now()});
-  await f.db.collection("users").doc(fbUid).set({room:r,grade:gradeOf(p),v:String(pl.v||""),upd:Date.now()},{merge:true});
+  const u={room:r,grade:gradeOf(p),v:String(pl.v||""),upd:Date.now()};try{const tk=AB&&AB.pushToken?String(AB.pushToken()||""):"";if(tk)u.push=tk}catch(e){}
+  await f.db.collection("users").doc(fbUid).set(u,{merge:true});
   if(oldRoom&&oldRoom!==r){try{await f.db.collection("rooms").doc(oldRoom).set({p:{[fbUid]:f.FV.delete()}},{merge:true})}catch(e){}}
   oldRoom=r}
 let oldRoom="";
@@ -870,10 +874,10 @@ const isOn=id=>Date.now()-ONLINE_AT<90000&&ONLINE.includes(id);
 const onDot=id=>isOn(id)?`<i class="ondot" title="зараз у додатку"></i>`:"";
 function onlineNames(){const L=(P.lb&&P.lb.players)||[];return ONLINE.filter(isOn).map(id=>L.find(r=>r.id===id)).filter(r=>r&&!isTestName(r)).map(r=>r.first)}
 const newChat=()=>(P.chat||[]).filter(x=>x.t>(P.chatSeen||"")&&x.id!==P.profile.id).length;
-async function fetchChat(){if(!srvOn())throw new Error("nolb");
+async function fetchChat(){if(!srvOn()||!chatOk())throw new Error("nolb");
   watchRoom().catch(()=>{});const ok=await Promise.race([watchChat(),new Promise((_,no)=>setTimeout(()=>no(new Error("timeout")),12000))]);
   if(!ok)throw new Error("bad");chatMerge();return {chat:P.chat}}
-function chat(){
+function chat(){if(!chatOk())return home();
   let timer=null,lastDraw="";
   const alive=()=>backFn===home&&$('chatlog');
   const draw=(note)=>{
@@ -1081,8 +1085,8 @@ function home(){
   <div class="top"><span class="grow t">${st>1?`Серія: ${st} дні поспіль 🔥`:"Займайся щодня — росте серія 🔥"}</span><span class="pill">★ ${P.stars}</span></div>
   <div class="streak" aria-label="Дні занять цього тижня">${weekDays}</div>
   <button class="row" id="lbd"><span class="ic" style="background:var(--sun);color:var(--sun-ink)">🏆</span><span class="grow"><span class="t">Рейтинг класу ${esc(normCls(P.profile.cls))}${P.profile.test?' · 🧪 тест':''}</span><span class="topics">Хто найкращий у класі і в кожному предметі</span></span><span aria-hidden="true">›</span></button>
-  <div class="grid3">
-    <button class="row" id="cht" style="flex-direction:column;gap:4px;padding:10px 4px;text-align:center"><span style="font-size:28px">💬</span><span class="t" style="font-size:14px">Чат${newChat()?` <span class="lvl">${newChat()}</span>`:''}</span>${onlineNames().length?`<span class="s" style="font-size:12px"><i class="ondot" style="position:static;display:inline-block"></i> ${onlineNames().length} в додатку</span>`:""}</button>
+  <div class="${chatOk()?"grid3":"grid2"}">
+    ${chatOk()?`<button class="row" id="cht" style="flex-direction:column;gap:4px;padding:10px 4px;text-align:center"><span style="font-size:28px">💬</span><span class="t" style="font-size:14px">Чат${newChat()?` <span class="lvl">${newChat()}</span>`:''}</span>${onlineNames().length?`<span class="s" style="font-size:12px"><i class="ondot" style="position:static;display:inline-block"></i> ${onlineNames().length} в додатку</span>`:""}</button>`:""}
     <button class="row" id="inb" style="flex-direction:column;gap:4px;padding:10px 4px;text-align:center"><span style="font-size:28px">💌</span><span class="t" style="font-size:14px">Привітання${newMsgs().length?` <span class="lvl">${newMsgs().length}</span>`:''}</span></button>
     <button class="row" id="bdy" style="flex-direction:column;gap:4px;padding:10px 4px;text-align:center"><span style="font-size:28px">🎂</span><span class="t" style="font-size:14px">Дні народж.</span></button>
   </div>
@@ -1107,7 +1111,7 @@ function home(){
   app.querySelectorAll('[data-bdg]').forEach(b=>b.onclick=()=>greetModal(classmates().find(r=>r.id===b.dataset.bdg)));
   if($('fx'))$('fx').onclick=()=>{factHidden=true;$('fx').closest('.fact').remove()};
   if($('fsp'))$('fsp').onclick=()=>say(FACT[1]);
-  $('cht').onclick=chat;$('inb').onclick=inbox;$('bdy').onclick=birthdays;
+  if($('cht'))$('cht').onclick=chat;$('inb').onclick=inbox;$('bdy').onclick=birthdays;
   if(isMyBirthday()&&P.bdSeen!==today()){P.bdSeen=today();save();if(!REDUCED)confetti();say("З днем народження, "+P.profile.first+"!")}
   else if(evs[0]&&P.hseen[evs[0].id]!==today()&&!document.querySelector('.modal'))setTimeout(()=>{if(onHome)eventSplash(evs[0],true)},500);
   app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>subjects(DB.weeks.find(w=>w.id===b.dataset.w)));
@@ -1196,7 +1200,7 @@ function teenHome(){
     <button class="row" id="prg" style="flex-direction:column;gap:4px;padding:10px 4px;text-align:center"><span style="font-size:28px">📊</span><span class="t" style="font-size:14px">Прогрес</span></button>
     <button class="row" id="lbd" style="flex-direction:column;gap:4px;padding:10px 4px;text-align:center"><span style="font-size:28px">🏆</span><span class="t" style="font-size:14px">Рейтинг</span></button>
   </div>
-  <button class="row" id="cht"><span class="ic">💬</span><span class="grow"><span class="t">Чат класу${newChat()?` <span class="lvl">${newChat()}</span>`:''}</span></span><span aria-hidden="true">›</span></button>
+  ${chatOk()?`<button class="row" id="cht"><span class="ic">💬</span><span class="grow"><span class="t">Чат класу${newChat()?` <span class="lvl">${newChat()}</span>`:''}</span></span><span aria-hidden="true">›</span></button>`:''}
   ${subs.length?`<button class="row" id="tps"><span class="ic">🧩</span><span class="grow"><span class="t">Тест за темою</span><span class="topics">Обери предмет і тему</span></span><span aria-hidden="true">›</span></button>`:''}
   ${(DB.terms||[]).map(t=>`<button class="row" data-term="${t.id}"><span class="ic">🎯</span><span class="grow"><span class="t">Контрольна: ${esc(t.name)}</span><span class="topics">Питання з усіх тижнів чверті</span></span><span aria-hidden="true">›</span></button>`).join('')}
   ${months.map(m=>`<h3>${esc(m.name)}</h3>`+m.weeks.map(w=>{const sum=Object.keys(w.subjects).reduce((a,k)=>a+bestOf(w.id,k),0),max=Object.keys(w.subjects).length*3;
@@ -1817,14 +1821,13 @@ function parents(){
 
 // Статистика використання — лише для тестового режиму, з кодом доступу
 async function statsScreen(){
-  const url=P.cfg&&P.cfg.lb;
-  const ask=(err)=>{screen(`${topBar('')}<div><h1>📊 Статистика</h1><p class="s">Введіть код доступу до статистики (6 цифр).</p></div>
-    <label class="field">Код<input id="sk" inputmode="numeric" maxlength="6" autocomplete="off"></label><p class="err">${err||""}</p>
+  const ask=(err)=>{screen(`${topBar('')}<div><h1>📊 Статистика</h1><p class="s">Введіть код доступу до статистики (його показує адмін-скрипт).</p></div>
+    <label class="field">Код<input id="sk" maxlength="32" autocomplete="off" autocapitalize="off"></label><p class="err">${err||""}</p>
     <button class="cta" id="skg">Показати</button>`,parents);wireBack(parents);
     $('skg').onclick=()=>{P.statsKey=$('sk').value.trim();save();statsScreen()}};
   if(!P.statsKey){ask();return}
   screen(`${topBar('')}<h1>📊 Статистика</h1><p class="s">Завантажую…</p>`,parents);wireBack(parents);
-  let d=null;try{d=await getJSON(url+"?t=stats&key="+encodeURIComponent(P.statsKey),20000)}catch(e){}
+  let d=null;try{const f=await fbMe();const s=await f.db.collection("stats").doc(String(P.statsKey)).get();d=s.exists?JSON.parse(s.data().j||"{}"):{ok:false}}catch(e){d=String(e&&e.code).includes("permission")?{ok:false}:null}
   if(backFn!==parents)return;
   if(!d){screen(`${topBar('')}<h1>📊 Статистика</h1><p class="s">Немає зв'язку із сервером. Спробуйте пізніше.</p>`,parents);wireBack(parents);return}
   if(!d.ok){delete P.statsKey;save();ask("Код неправильний");return}
