@@ -295,7 +295,7 @@ select{font:inherit;color:inherit;border:3px solid var(--line);border-radius:var
 <script>
 "use strict";
 /* ---------- Config ---------- */
-const APP_VERSION="2.2";
+const APP_VERSION="3.0";
 // Ready-made greetings kids can send each other (no free text). Only append: the index is stored on the server.
 const GREETS=["🎂 З днем народження!","⭐ Ти молодець!","🏆 Вітаю з перемогою!","💪 Так тримати!","🏁 Давай змагатися!","🤝 Ти класний друг!","🎄 Зі святом!","😊 Гарного дня!"];
 const MONTHS=["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"];
@@ -521,6 +521,178 @@ async function refreshRemote(){
   if(P.profile){try{await fetchBoard();await fetchChat()}catch(e){}if(onHome&&!document.querySelector('.modal,.hsplash')){if(!dupCheck())home()}}
 }
 
+/* ---------- Сервер: Firebase (Firestore + анонімний вхід), без власного сервера ----------
+   rooms/{кімната}      p.{uid} — рейтинг класу (ім'я + перша буква прізвища), on.{uid} — хто зараз у додатку
+   chats/{кімната}__{день}  m[] — повідомлення чату за день
+   inbox/{uid}          m[] — привітання для учня (читає лише він)
+   bk/{uid}             резервна копія прогресу (для відновлення на новому пристрої)
+   users/{uid}          кімната, версія, статистика використання, токен сповіщень (читає лише власник і адмін-скрипт)
+   games/{gid}          ігри з однокласниками; pl=[a,b] — лише ці двоє читають і пишуть
+   reports/{auto}       скарги на повідомлення (читає лише адмін-скрипт) */
+const FB_CFG={apiKey:"AIzaSyAP9DYNYYIth5z-cJBkBHGr6OuhzstZMko",authDomain:"zirkovi-testy-shkola.firebaseapp.com",projectId:"zirkovi-testy-shkola",storageBucket:"zirkovi-testy-shkola.firebasestorage.app",messagingSenderId:"427111026330",appId:"1:427111026330:web:dde287a1740766dca25923"};
+const FB_VER="10.14.1";
+let fb=null,fbReady=null,fbUid="";
+const srvOn=()=>!(P.cfg&&P.cfg.fb===false);
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function fbInit(){
+  if(fbReady)return fbReady;
+  fbReady=(async()=>{
+    const local=/appassets\.androidplatform\.net/.test(location.host);
+    for(const m of ["app","auth","firestore"]){const f="firebase-"+m+"-compat.js";
+      if(local){try{await loadScript("fb/"+f);continue}catch(e){}}
+      await loadScript("https://www.gstatic.com/firebasejs/"+FB_VER+"/"+f)}
+    if(!firebase.apps.length)firebase.initializeApp(FB_CFG);
+    const db=firebase.firestore(),auth=firebase.auth();
+    const u=await new Promise(res=>{const un=auth.onAuthStateChanged(x=>{un();res(x)})});
+    const user=u||(await auth.signInAnonymously()).user;
+    fbUid=user.uid;fb={db,auth,FV:firebase.firestore.FieldValue};
+    return fb})().catch(e=>{fbReady=null;throw e});
+  return fbReady}
+// ідентифікатор учня = uid анонімного входу Firebase
+async function fbMe(){const f=await fbInit();if(P.profile&&P.profile.id!==fbUid){P.profile.id=fbUid;save()}return f}
+const rid=r=>String(r).replace(/\//g,"∕").slice(0,200);
+const myRoom=()=>P.profile.test?"TEST":roomOf(P.profile);
+const lhash=s=>{let h=2166136261;for(const c of String(s||"").trim().toLowerCase()){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)};
+const kyivHour=()=>+new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Kiev",hour:"numeric",hourCycle:"h23"}).format(new Date());
+const kyivDay=(d)=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Kiev"}).format(d||new Date());
+
+// --- рейтинг і присутність: один документ на клас, живе оновлення (читання лише при змінах) ---
+let roomUnsub=null,roomKey="",roomFirst=null,ROOM={};
+function roomPlayers(){
+  const p=ROOM.p||{},gone=new Set(Object.values(p).map(r=>r&&r.rf).filter(Boolean));
+  return Object.entries(p).filter(([id,r])=>r&&r.first&&!gone.has(id)).map(([id,r])=>Object.assign({},r,{id}))}
+async function watchRoom(){
+  const f=await fbMe(),k=myRoom();if(roomUnsub&&roomKey===k)return roomFirst;
+  if(roomUnsub)roomUnsub();roomKey=k;
+  roomFirst=new Promise(res=>{roomUnsub=f.db.collection("rooms").doc(rid(k)).onSnapshot(s=>{ROOM=s.data()||{};
+      const on=ROOM.on||{},now=Date.now();ONLINE=Object.keys(on).filter(id=>id!==fbUid&&now-on[id]<100000);ONLINE_AT=now;
+      P.lb={at:now,players:roomPlayers().filter(r=>r.id===fbUid||P.profile.test||!isTestName(r))};save();res(P.lb)},
+    ()=>res(null))});
+  return roomFirst}
+async function presence(){if(!P.profile||P.profile.test||document.visibilityState!=="visible"||!srvOn())return;
+  try{const f=await fbMe();await f.db.collection("rooms").doc(rid(myRoom())).set({on:{[fbUid]:Date.now()}},{merge:true})}catch(e){}}
+setInterval(presence,90000);
+let inboxUnsub=null;
+async function watchInbox(){if(inboxUnsub)return;const f=await fbMe();
+  inboxUnsub=f.db.collection("inbox").doc(fbUid).onSnapshot(s=>{const m=(s.data()||{}).m||[];
+    P.inbox=m.slice(-60).map(x=>({t:new Date(x.t).toISOString(),from:x.f,name:x.n,k:x.k}));save()},()=>{})}
+
+// --- чат: документ на клас і день; живе оновлення сьогоднішнього ---
+let chatUnsub=null,chatKey="",chatFirst=null,CHAT_DOCS={};
+function chatDocId(day){return rid(chatRoom())+"__"+day}
+function chatMerge(){const rows=[];Object.values(CHAT_DOCS).forEach(d=>{const h=d.h||{};(d.m||[]).forEach(x=>{if(!h[x.mid])rows.push({t:new Date(x.t).toISOString(),mid:x.mid,cls:d.test?"TEST":"",id:x.u,name:x.n,face:x.f,text:x.x})})});
+  rows.sort((a,b)=>a.t<b.t?-1:1);const hid=P.chatHid||{};P.chat=rows.filter(x=>!hid[x.mid]).slice(-120);P.chatOn=!(P.cfg&&P.cfg.chat===false);P.chatHour=kyivHour()>=7&&kyivHour()<21;save()}
+async function watchChat(){
+  const f=await fbMe(),day=kyivDay(),k=chatRoom()+"|"+day;if(chatUnsub&&chatKey===k)return chatFirst;
+  if(chatUnsub)chatUnsub();chatKey=k;CHAT_DOCS={};
+  const prev=kyivDay(new Date(Date.now()-864e5));
+  try{const s=await f.db.collection("chats").doc(chatDocId(prev)).get();if(s.exists)CHAT_DOCS[prev]=s.data()}catch(e){}
+  chatFirst=new Promise(res=>{chatUnsub=f.db.collection("chats").doc(chatDocId(day)).onSnapshot(s=>{CHAT_DOCS[day]=s.data()||{};chatMerge();res(true)},()=>res(false))});
+  return chatFirst}
+async function chatSend(text){
+  if(P.cfg&&P.cfg.chat===false)return {ok:false,why:"off"};
+  const h=kyivHour();if(h<7||h>=21)return {ok:false,why:"night"};
+  const now=Date.now(),mine=(P.chat||[]).filter(x=>x.id===fbUid);
+  if(mine.some(x=>now-Date.parse(x.t)<5000))return {ok:false,why:"fast"};
+  if(mine.filter(x=>kyivDay(new Date(x.t))===kyivDay()).length>=80)return {ok:false,why:"limit"};
+  const f=await fbMe(),p=P.profile,mid=Math.random().toString(36).slice(2,10);
+  await f.db.collection("chats").doc(chatDocId(kyivDay())).set({room:chatRoom(),m:f.FV.arrayUnion({mid,u:fbUid,n:sn(p.first,p.last),f:heroFace(p.world,levelOf(P.xp)),x:text.slice(0,200),t:now})},{merge:true});
+  return {ok:true,msgId:mid}}
+async function chatReport(mid){P.chatHid=Object.assign(P.chatHid||{},{[mid]:1});save();chatMerge();
+  try{const f=await fbMe();await f.db.collection("reports").add({room:chatRoom(),day:kyivDay(),mid,by:fbUid,t:Date.now()})}catch(e){}}
+
+// --- запис свого прогресу ---
+async function pushMe(pl){
+  const f=await fbMe(),r=rid(myRoom()),p=P.profile;
+  const row={first:p.first,last:String(p.last||"").charAt(0),lh:lhash(p.last),world:pl.world||"",face:pl.face||"",lvl:pl.lvl||1,xp:pl.xp||0,stars:pl.stars||0,
+    m:pl.m,u:pl.u,s:pl.s,mp:pl.mp,up:pl.up,sp:pl.sp,v:String(pl.v||""),bd:pl.bd||"",ws:pl.ws||0,wk:pl.wk||"",upd:Date.now()};
+  if(P.rf)row.rf=P.rf;
+  await f.db.collection("rooms").doc(r).set({p:{[fbUid]:row}},{merge:true});
+  if(pl.bk)await f.db.collection("bk").doc(fbUid).set({room:r,first:p.first,lh:row.lh,bk:pl.bk,upd:Date.now()});
+  await f.db.collection("users").doc(fbUid).set({room:r,grade:gradeOf(p),v:String(pl.v||""),upd:Date.now()},{merge:true});
+  if(oldRoom&&oldRoom!==r){try{await f.db.collection("rooms").doc(oldRoom).set({p:{[fbUid]:f.FV.delete()}},{merge:true})}catch(e){}}
+  oldRoom=r}
+let oldRoom="";
+async function pushUse(days){const f=await fbMe(),use={};days.forEach(d=>use[d.d]={n:d.n,m:d.m});
+  await f.db.collection("users").doc(fbUid).set({use,v:VSEND,upd:Date.now()},{merge:true})}
+async function pushGreet(toId,k){const f=await fbMe(),p=P.profile;
+  await f.db.collection("inbox").doc(toId).set({m:f.FV.arrayUnion({f:fbUid,n:sn(p.first,p.last),k,t:Date.now()})},{merge:true})}
+async function readBackup(id){const f=await fbMe();const s=await f.db.collection("bk").doc(id).get();return s.exists?s.data():null}
+
+// --- ігри з однокласниками (та сама логіка, що була на сервері; запис — транзакцією) ---
+const GAME_DAILY=5;
+function gView(g,id){const me=g.a===id?"a":"b",op=me==="a"?"b":"a";
+  const v={gid:g.gid,type:g.type,me,a:g.a,aName:g.aName,b:g.b,bName:g.bName,status:g.status,turn:g.turn,winner:g.winner||"",react:g.react||{},upd:g.updated||0};
+  if(g.type==="ttt")v.board=(g.state||{}).board||[];
+  else{const sec=g.secret||{},st=g.state||{};v.myShips=sec[me]||null;v.shots={me:(st.shots||{})[me]||{},op:(st.shots||{})[op]||{}};v.sunkOp=((st.sunk||{})[op]||[]).map(x=>x.c||x);if(g.status==="done")v.opShips=sec[op]||null}
+  return v}
+// Firestore не зберігає масиви в масивах: кораблі — [{c:[клітинки]}]
+const shipsIn=a=>Array.isArray(a)?a.map(s=>({c:s})):null,shipsOut=a=>Array.isArray(a)?a.map(s=>s.c||s):null;
+function gNorm(g){const x=JSON.parse(JSON.stringify(g));if(x.secret){if(x.secret.a)x.secret.a=shipsOut(x.secret.a);if(x.secret.b)x.secret.b=shipsOut(x.secret.b)}
+  if(x.state&&x.state.sunk){["a","b"].forEach(k=>{if(x.state.sunk[k])x.state.sunk[k]=shipsOut(x.state.sunk[k])})}return x}
+function gDeNorm(g){const x=JSON.parse(JSON.stringify(g));if(x.secret){if(x.secret.a)x.secret.a=shipsIn(x.secret.a);if(x.secret.b)x.secret.b=shipsIn(x.secret.b)}
+  if(x.state&&x.state.sunk){["a","b"].forEach(k=>{if(x.state.sunk[k])x.state.sunk[k]=shipsIn(x.state.sunk[k])})}x.updated=Date.now();return x}
+function bsValid(ships){
+  if(!Array.isArray(ships)||ships.length!==BS_SIZES.length)return false;
+  if(ships.map(s=>Array.isArray(s)?s.length:0).sort().reverse().join()!==BS_SIZES.slice().sort().reverse().join())return false;
+  const own={};let ok=true;
+  ships.forEach((s,k)=>{const rs=s.map(c=>Math.floor(c/BSN)),cs=s.map(c=>c%BSN);
+    s.forEach(c=>{if(!(c>=0&&c<BSN*BSN)||c!==Math.floor(c)||own[c]!=null)ok=false;own[c]=k});
+    const srt=s.slice().sort((x,y)=>x-y),step=rs.every(r=>r===rs[0])?1:cs.every(c=>c===cs[0])?BSN:0;if(!step)ok=false;
+    for(let i=1;i<srt.length;i++)if(srt[i]-srt[i-1]!==step)ok=false});
+  if(!ok)return false;
+  Object.keys(own).forEach(c=>{c=+c;const r=Math.floor(c/BSN),q=c%BSN;
+    for(let dr=-1;dr<=1;dr++)for(let dq=-1;dq<=1;dq++){const rr=r+dr,qq=q+dq;if(rr<0||qq<0||rr>=BSN||qq>=BSN)continue;const o=own[rr*BSN+qq];if(o!=null&&o!==own[c])ok=false}});
+  return ok}
+function tttWin(b){const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for(const l of L)if(b[l[0]]&&b[l[0]]===b[l[1]]&&b[l[1]]===b[l[2]])return b[l[0]];return b.every(x=>x)?"draw":""}
+async function gMine(){const f=await fbMe();const s=await f.db.collection("games").where("pl","array-contains",fbUid).get();return s.docs.map(d=>gNorm(d.data()))}
+function gDaily(rows,id){const t=kyivDay();return rows.filter(g=>kyivDay(new Date(g.created||0))===t&&(g.a===id||(g.b===id&&g.status!=="invite"&&g.status!=="declined"))).length}
+async function gApi(p){
+  const f=await fbMe(),id=fbUid,op=p.op;
+  if(op==="list"){const rows=await gMine(),now=Date.now();
+    const list=rows.filter(g=>g.status==="declined"?g.a===id&&g.updated>now-3600e3:g.status!=="done"||g.updated>now-2*864e5).map(g=>gView(g,id));
+    rows.filter(g=>g.updated<now-7*864e5&&g.a===id).forEach(g=>f.db.collection("games").doc(g.gid).delete().catch(()=>{}));
+    return {ok:true,games:list,today:gDaily(rows,id),limit:GAME_DAILY}}
+  if(op==="invite"){const rows=await gMine(),type=p.type==="bs"?"bs":"ttt";
+    if(!p.to||p.to===id)return {ok:false,err:"bad"};
+    if(gDaily(rows,id)>=GAME_DAILY)return {ok:false,err:"limit"};
+    const open=rows.find(x=>(x.status==="invite"||x.status==="active")&&x.type===type&&((x.a===id&&x.b===p.to)||(x.a===p.to&&x.b===id)));
+    if(open)return {ok:false,err:"exists",gid:open.gid};
+    const g={gid:Math.random().toString(36).slice(2,10),type,cls:String(p.cls||""),a:id,aName:String(p.name||""),b:p.to,bName:String(p.toName||""),pl:[id,p.to],
+      status:"invite",turn:"a",state:{},secret:{},winner:"",created:Date.now(),react:{}};
+    if(type==="ttt")g.state={board:["","","","","","","","",""]};
+    else{let ships=null;try{ships=JSON.parse(p.ships||"")}catch(e){}if(!bsValid(ships))return {ok:false,err:"ships"};g.secret={a:ships};g.state={shots:{a:{},b:{}},sunk:{a:[],b:[]}}}
+    await f.db.collection("games").doc(g.gid).set(gDeNorm(g));return {ok:true,game:gView(g,id)}}
+  const ref=f.db.collection("games").doc(String(p.gid||""));
+  if(op==="get"){const s=await ref.get();if(!s.exists)return {ok:false,err:"nogame"};return {ok:true,game:gView(gNorm(s.data()),id)}}
+  const rows=op==="answer"?await gMine():null;
+  return f.db.runTransaction(async tx=>{
+    const s=await tx.get(ref);if(!s.exists)return {ok:false,err:"nogame"};
+    const g=gNorm(s.data());if(g.a!==id&&g.b!==id)return {ok:false,err:"nogame"};
+    const me=g.a===id?"a":"b",opp=me==="a"?"b":"a",put=()=>tx.set(ref,gDeNorm(g));
+    if(op==="answer"){if(me!=="b"||g.status!=="invite")return {ok:false,err:"state"};
+      if(p.accept!=="1"){g.status="declined";put();return {ok:true,game:gView(g,id)}}
+      if(gDaily(rows,id)>=GAME_DAILY)return {ok:false,err:"limit"};
+      if(g.type==="bs"){let s2=null;try{s2=JSON.parse(p.ships||"")}catch(e){}if(!bsValid(s2))return {ok:false,err:"ships"};g.secret.b=s2}
+      g.status="active";g.turn=Math.random()<.5?"a":"b";g.created=Date.now();put();return {ok:true,game:gView(g,id)}}
+    if(op==="react"){if(REACTS.includes(p.e)){g.react=g.react||{};g.react[me]={e:p.e,t:Date.now()};put()}return {ok:true,game:gView(g,id)}}
+    if(op==="resign"){if(g.status==="invite"&&me==="a"){g.status="declined";put();return {ok:true}}
+      if(g.status!=="active")return {ok:false,err:"state"};g.status="done";g.winner=opp;put();return {ok:true,game:gView(g,id)}}
+    if(op==="move"){if(g.status!=="active"||g.turn!==me)return {ok:false,err:"turn",game:gView(g,id)};
+      const c=+p.cell;
+      if(g.type==="ttt"){const b=g.state.board;if(!(c>=0&&c<9)||b[c])return {ok:false,err:"cell",game:gView(g,id)};
+        b[c]=me==="a"?"X":"O";const w=tttWin(b);if(w){g.status="done";g.winner=w==="draw"?"draw":me}else g.turn=opp;put();return {ok:true,game:gView(g,id)}}
+      const shots=g.state.shots[me];if(!(c>=0&&c<BSN*BSN)||shots[c])return {ok:false,err:"cell",game:gView(g,id)};
+      const ships=g.secret[opp];let hit=null;ships.forEach(s=>{if(s.includes(c))hit=s});let res="m";
+      if(hit){shots[c]="h";res="h";
+        if(hit.every(x=>shots[x])){hit.forEach(x=>shots[x]="s");g.state.sunk[opp].push(hit);res="s";
+          hit.forEach(x=>{const r=Math.floor(x/BSN),q=x%BSN;for(let dr=-1;dr<=1;dr++)for(let dq=-1;dq<=1;dq++){const rr=r+dr,qq=q+dq,k=rr*BSN+qq;if(rr>=0&&qq>=0&&rr<BSN&&qq<BSN&&!shots[k])shots[k]="x"}})}
+        if(g.state.sunk[opp].length===ships.length){g.status="done";g.winner=me}}
+      else{shots[c]="m";g.turn=opp}
+      g.state.last={by:me,cell:c,res};put();return {ok:true,res,game:gView(g,id)}}
+    return {ok:false,err:"op"}})}
+
 /* ---------- Class leaderboard ---------- */
 function payload(){const p=P.profile;return {id:p.id,first:p.first,last:p.last,cls:p.test?"TEST":roomOf(p),world:p.world,face:heroFace(p.world,levelOf(P.xp)),lvl:levelOf(P.xp),xp:P.xp,stars:P.stars,
   m:(P.sx.m||{}).xp||0,u:(P.sx.u||{}).xp||0,s:(P.sx.s||{}).xp||0,
@@ -533,12 +705,12 @@ function backup(){try{const o={v:1,world:P.profile.world,face:P.profile.face,off
 const pct=l=>l&&l.all?Math.round(l.ok/l.all*100):0;
 let syncing=false;
 async function sync(){
-  const url=P.cfg&&P.cfg.lb;if(!url||!P.profile||syncing)return;syncing=true;
-  try{await fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload())});P.synced=Date.now();save()}catch(e){}
+  if(!srvOn()||!P.profile||syncing)return;syncing=true;
+  try{await pushMe(payload());P.synced=Date.now();save();presence()}catch(e){}
   syncing=false}
-async function fetchBoard(){const url=P.cfg&&P.cfg.lb;if(!url)throw new Error("nolb");
-  const d=await getJSON(url+"?cls="+encodeURIComponent(roomOf(P.profile))+"&inbox="+encodeURIComponent(P.profile.id),12000);
-  if(!d||!Array.isArray(d.players))throw new Error("bad");P.lb={at:Date.now(),players:d.players.filter(r=>r.id===P.profile.id||P.profile.test||!isTestName(r))};if(Array.isArray(d.msgs))P.inbox=d.msgs.slice(-60);save();return P.lb}
+async function fetchBoard(){if(!srvOn())throw new Error("nolb");
+  watchInbox().catch(()=>{});const lb=await Promise.race([watchRoom(),new Promise((_,no)=>setTimeout(()=>no(new Error("timeout")),12000))]);
+  if(!lb)throw new Error("bad");return P.lb}
 
 /* ---------- Holidays and famous Ukrainians' birthdays ---------- */
 let PREVIEW=null;           // test account can preview any event
@@ -617,10 +789,9 @@ function useDay(){const t=dkey(new Date());const u=P.use[t]||(P.use[t]={n:0,s:0}
 function countLaunch(){useDay().n++;save()}
 setInterval(()=>{const now=Date.now(),dt=now-lastTick;lastTick=now;
   if(document.visibilityState!=="visible"||dt>40000||now-lastAct>180000)return;useDay().s+=Math.round(dt/1000);save()},15000);
-function sendUse(keep){const url=P.cfg&&P.cfg.lb;if(!url||!P.profile)return;
+function sendUse(keep){if(!srvOn()||!P.profile||P.profile.test)return;
   const ks=Object.keys(P.use).sort().slice(-3);if(!ks.length)return;
-  const body=JSON.stringify({t:"use",id:P.profile.id,first:P.profile.first,last:P.profile.last,cls:P.profile.test?"TEST":roomOf(P.profile),v:VSEND,days:ks.map(k=>({d:k,n:P.use[k].n,m:Math.round(P.use[k].s/60)}))});
-  try{fetch(url,{method:"POST",mode:"no-cors",keepalive:!!keep,headers:{"Content-Type":"text/plain;charset=utf-8"},body}).catch(()=>{})}catch(e){}}
+  pushUse(ks.map(k=>({d:k,n:P.use[k].n,m:Math.round(P.use[k].s/60)}))).catch(()=>{})}
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="hidden"){hiddenAt=Date.now();sendUse(true)}
   else{if(hiddenAt&&Date.now()-hiddenAt>10*60000){countLaunch();FACT=pickFact();factHidden=false;if(onHome)home()}lastAct=lastTick=Date.now()}});
@@ -658,8 +829,9 @@ function greetModal(to){
     Object.keys(P.sent).forEach(x=>{if(!x.startsWith(today()))delete P.sent[x]});save();
     m.querySelector('div').innerHTML=`<div style="font-size:64px;line-height:1" class="bigstar">💌</div><h2>Надіслано!</h2><p class="s">${esc(to.first)} побачить твоє привітання в додатку.</p><button class="cta" id="gok">Добре</button>`;
     m.querySelector('#gok').onclick=()=>m.remove();say("Надіслано!")})}
-function sendGreet(to,k){const url=P.cfg&&P.cfg.lb;if(!url||P.profile.test)return;
-  try{fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({t:"msg",from:P.profile.id,fromName:sn(P.profile.first,P.profile.last),to:to.id,cls:roomOf(P.profile),k})}).catch(()=>{})}catch(e){}}
+function sendGreet(to,k){if(!srvOn()||P.profile.test)return;
+  const t=today(),n=Object.keys(P.sent||{}).filter(x=>x.startsWith(t)).length;if(n>30)return;
+  pushGreet(to.id,k).catch(()=>{})}
 function birthdays(){
   const render=(note)=>{
     const list=classmates().filter(r=>/^\d{2}-\d{2}$/.test(r.bd||"")).map(r=>Object.assign({_d:daysUntil(r.bd)},r));
@@ -692,16 +864,15 @@ const CHAT_BAD=/(^|[^а-яіїєґёa-z])(за|на|по|від|от|у|в|пр�
 const CHAT_CONTACT=/(\d[\d\s\-().]{6,}\d|https?:|www\.|\.(com|ua|ru|net|org|me)\b|t\.me|@\w|viber|telegram|телеграм|вайбер|інстаграм|instagram|tiktok|тікток)/i;
 const CHAT_WHY={bad:"Так писати не можна 🙅 Спробуй іншими словами.",contact:"Номери телефонів, посилання й соцмережі в чаті не можна — це для твоєї безпеки 🔒",fast:"Не так швидко 🙂 Зачекай кілька секунд.",limit:"На сьогодні досить повідомлень. Побачимось завтра! 👋",night:"Чат працює з 7:00 до 21:00. Час відпочивати 🌙",off:"Чат зараз вимкнено.",net:"Немає інтернету — повідомлення не надіслано."};
 const CHAT_EMO=["👍","😂","🔥","⭐","🎉","❤️","😮","🏆"];
-const chatRoom=()=>roomOf(P.profile);
+const chatRoom=()=>P.profile.test?"TEST":roomOf(P.profile);
 let ONLINE=[],ONLINE_AT=0;
 const isOn=id=>Date.now()-ONLINE_AT<90000&&ONLINE.includes(id);
 const onDot=id=>isOn(id)?`<i class="ondot" title="зараз у додатку"></i>`:"";
 function onlineNames(){const L=(P.lb&&P.lb.players)||[];return ONLINE.filter(isOn).map(id=>L.find(r=>r.id===id)).filter(r=>r&&!isTestName(r)).map(r=>r.first)}
 const newChat=()=>(P.chat||[]).filter(x=>x.t>(P.chatSeen||"")&&x.id!==P.profile.id).length;
-async function fetchChat(){const url=P.cfg&&P.cfg.lb;if(!url)throw new Error("nolb");
-  const d=await getJSON(url+"?cls=__none__&chat="+encodeURIComponent(chatRoom())+"&me="+encodeURIComponent(P.profile.id)+(P.profile.test?"&test=1":""),12000);
-  if(Array.isArray(d&&d.online)){ONLINE=d.online;ONLINE_AT=Date.now()}
-  if(!d||!Array.isArray(d.chat))throw new Error("bad");P.chat=d.chat;P.chatOn=d.chatOn!==false;P.chatHour=d.chatHour!==false;save();return d}
+async function fetchChat(){if(!srvOn())throw new Error("nolb");
+  watchRoom().catch(()=>{});const ok=await Promise.race([watchChat(),new Promise((_,no)=>setTimeout(()=>no(new Error("timeout")),12000))]);
+  if(!ok)throw new Error("bad");chatMerge();return {chat:P.chat}}
 function chat(){
   let timer=null,lastDraw="";
   const alive=()=>backFn===home&&$('chatlog');
@@ -710,7 +881,7 @@ function chat(){
     if(alive()&&sig===lastDraw)return;lastDraw=sig;
     const keep=alive()?$('ct').value:"";
     let prevDay="";
-    screen(`${topBar('')}<div><h1>💬 Чат класу ${esc(chatRoom())}</h1>${onlineNames().length?`<p class="s onl"><i class="ondot"></i> Зараз у додатку: ${esc(onlineNames().join(", "))}</p>`:""}<p class="s">Пиши ввічливо. Чат працює з 7:00 до 21:00.${P.profile.test?" 🧪 Твої повідомлення бачиш лише ти.":""}</p></div>
+    screen(`${topBar('')}<div><h1>💬 Чат класу ${esc(normCls(P.profile.cls))}</h1>${onlineNames().length?`<p class="s onl"><i class="ondot"></i> Зараз у додатку: ${esc(onlineNames().join(", "))}</p>`:""}<p class="s">Пиши ввічливо. Чат працює з 7:00 до 21:00.${P.profile.test?" 🧪 Твої повідомлення бачиш лише ти.":""}</p></div>
     <div class="chatlog" id="chatlog">${msgs.length?msgs.map(m=>{const d=new Date(m.t),day=d.getDate()+" "+MONTHS[d.getMonth()];const me=m.id===P.profile.id;
       const sep=day!==prevDay?`<div class="cday">${day}</div>`:"";prevDay=day;
       return sep+`<div class="msg${me?' me':''}${m.cls==="TEST"?' tst':''}">${me?'':`<span class="mf">${esc(m.face||"🙂")}</span>`}<div class="mb">${me?'':`<span class="mn">${esc(m.name)}</span>`}<span class="mt">${esc(m.text)}</span><span class="mm">${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}${me||m.cls==="TEST"?'':` · <button class="rep" data-rep="${esc(m.mid)}">⚠️ Поскаржитись</button>`}</span></div></div>`}).join(''):'<p class="s" style="text-align:center;padding:20px 0">Тут поки тихо. Привітайся з класом! 👋</p>'}</div>
@@ -729,15 +900,14 @@ function chat(){
     const msg=w=>{$('cn').textContent=CHAT_WHY[w]||"Не вийшло надіслати, спробуй ще раз."};
     if(CHAT_BAD.test(t))return msg("bad");if(CHAT_CONTACT.test(t))return msg("contact");
     $('cs').disabled=true;
-    try{const p=P.profile;const q=new URLSearchParams({t:"chat",id:p.id,cls:p.test?"TEST":chatRoom(),name:sn(p.first,p.last),face:heroFace(p.world,levelOf(P.xp)),text:t});
-      const r=await getJSON(P.cfg.lb+"?"+q.toString(),12000);
+    try{const r=await chatSend(t);
       if(r&&r.ok){$('ct').value="";await fetchChat().catch(()=>{});lastDraw="";draw("")}else{msg(r&&r.why);$('cs').disabled=false}}
     catch(e){msg("net");$('cs').disabled=false}};
   const report=(mid,b)=>{
     const m=document.createElement('div');m.className='modal';
     m.innerHTML=`<div><div style="font-size:44px;line-height:1">⚠️</div><h2>Поскаржитись на повідомлення?</h2><p class="s">Якщо хтось пише образливе чи неприємне — скажи про це й дорослим.</p><button class="cta" id="ry" style="background:var(--bad)">Так, поскаржитись</button><button class="cta ghost" id="rn">Ні</button></div>`;
     document.body.appendChild(m);m.querySelector('#rn').onclick=()=>m.remove();
-    m.querySelector('#ry').onclick=()=>{getJSON(P.cfg.lb+"?t=report&msgId="+encodeURIComponent(mid),12000).catch(()=>{});
+    m.querySelector('#ry').onclick=()=>{chatReport(mid).catch(()=>{});
       m.querySelector('div').innerHTML=`<h2>Дякуємо!</h2><p class="s">Скаргу надіслано.</p><button class="cta" id="rk">Добре</button>`;m.querySelector('#rk').onclick=()=>m.remove();b.remove()}};
   draw(P.chat?"":"Завантажую…");
   const pull=()=>fetchChat().then(()=>{if(alive())draw($('cn')?$('cn').textContent:"")}).catch(()=>{if(alive()&&!P.chat)draw(CHAT_WHY.net)});
@@ -841,20 +1011,20 @@ function afterProfile(){if(isTeen()){P.profile.world=P.profile.world||"teen";sav
 const isTeen=()=>!!(DB&&DB.mode==="teen")||(P.profile&&gradeOf(P.profile)>=5);
 // Новий пристрій: шукаємо в рейтингу класу дитину з тим самим ім'ям і прізвищем
 async function findOld(){
-  try{const url=P.cfg&&P.cfg.lb;if(!url)return null;const p=P.profile,low=x=>String(x||"").trim().toLowerCase();
-    const d=await getJSON(url+"?cls="+encodeURIComponent(roomOf(p)),8000);
-    const m=(d&&d.players||[]).filter(r=>r.id!==p.id&&low(r.first)===low(p.first)&&low(r.last)===low(p.last)&&(+r.xp>0||+r.stars>0));
+  try{if(!srvOn())return null;const p=P.profile,low=x=>String(x||"").trim().toLowerCase();
+    const lb=await Promise.race([watchRoom(),new Promise(r=>setTimeout(()=>r(null),8000))]);
+    const m=(lb&&lb.players||[]).filter(r=>r.id!==fbUid&&low(r.first)===low(p.first)&&r.lh===lhash(p.last)&&(+r.xp>0||+r.stars>0));
     m.sort((a,b)=>(+b.xp)-(+a.xp));return m[0]||null}catch(e){return null}}
 // Дубль профілю: дитина зайшла з нового профілю, а в класі є її ж профіль з більшим прогресом — пропонуємо повернути
 function dupCheck(){
   if(!P.profile||P.profile.test||!P.lb||!P.lb.players||P.dupAsk===today())return false;
   const p=P.profile,low=x=>String(x||"").trim().toLowerCase();
-  const m=P.lb.players.filter(r=>r.id!==p.id&&r.id!==P.dupNo&&String(r.cls)===roomOf(p)&&low(r.first)===low(p.first)&&low(r.last)===low(p.last)&&(+r.xp||0)>Math.max(30,(P.xp||0)*2)).sort((a,b)=>(+b.xp)-(+a.xp))[0];
+  const m=P.lb.players.filter(r=>r.id!==p.id&&r.id!==P.dupNo&&low(r.first)===low(p.first)&&r.lh===lhash(p.last)&&(+r.xp||0)>Math.max(30,(P.xp||0)*2)).sort((a,b)=>(+b.xp)-(+a.xp))[0];
   if(!m)return false;P.dupAsk=today();save();restoreOffer(m,true);return true}
 function restoreOffer(o,fromHome){
   screen(`<div style="text-align:center;font-size:56px;line-height:1">${esc(o.face||"⭐")}</div>
     <h1 style="text-align:center">Ми тебе знайшли!</h1>
-    <p class="s" style="text-align:center">У рейтингу класу вже є ${esc(o.first)} ${esc(o.last)}: ★ ${+o.stars||0} зірок, рівень ${+o.lvl||1}.</p>
+    <p class="s" style="text-align:center">У рейтингу класу вже є ${esc(sn(o.first,o.last))}: ★ ${+o.stars||0} зірок, рівень ${+o.lvl||1}.</p>
     <p class="s" style="text-align:center">Якщо це ти — повернемо твої зірки, наліпки й пройдені тести.</p>
     <p class="err" id="er"></p>
     <button class="cta" id="yes" style="margin-top:auto">Так, це я — відновити</button>
@@ -862,11 +1032,10 @@ function restoreOffer(o,fromHome){
   wireBack(fromHome?home:()=>setup("name"));
   $('no').onclick=fromHome?()=>{P.dupNo=o.id;save();home()}:()=>setup("world");
   $('yes').onclick=async()=>{const b=$('yes');b.disabled=true;b.textContent="Відновлюю…";
-    try{const p=P.profile,url=P.cfg.lb;
-      const r=await getJSON(url+"?t=restore&id="+encodeURIComponent(o.id)+"&first="+encodeURIComponent(o.first)+"&last="+encodeURIComponent(o.last),12000);
-      if(!r||!r.ok)throw 0;
-      let bk=null;try{bk=r.bk?JSON.parse(r.bk):null}catch(e){}
-      p.id=o.id;p.first=o.first;p.last=o.last;
+    try{const p=P.profile;
+      const r=await readBackup(o.id);
+      let bk=null;try{bk=r&&r.bk?JSON.parse(r.bk):null}catch(e){}
+      P.rf=o.id;
       if(bk){BK_KEYS.forEach(k=>{if(bk[k]!=null)P[k]=bk[k]});p.world=bk.world||o.world||null;p.face=bk.face||p.face;p.off=bk.off||[]}
       else{P.xp=+o.xp||0;P.stars=+o.stars||0;P.sx={m:{xp:+o.m||0},u:{xp:+o.u||0},s:{xp:+o.s||0}};p.world=o.world||null}
       if(!p.bd&&o.bd)p.bd=String(o.bd);
@@ -1227,11 +1396,10 @@ const GT={ttt:{e:"❌⭕",name:"Хрестики-нолики"},bs:{e:"⚓",name
 let GL={games:[],today:0,limit:5,at:0},gPoll=null;
 const learnedToday=()=>P.learnDay===today();
 function gStats(){if(!P.gw||typeof P.gw!=="object")P.gw={};["ttt","bs"].forEach(k=>{P.gw[k]=P.gw[k]||{w:0,l:0,d:0}});if(!P.gseen)P.gseen={};return P.gw}
-async function gApi(params){const q=new URLSearchParams(Object.assign({t:"game",id:P.profile.id},params));return getJSON(P.cfg.lb+"?"+q.toString(),12000)}
 const myTurn=g=>g.status==="active"&&g.turn===g.me;
 const oppName=g=>g.me==="a"?g.bName:g.aName;
 function gBadge(){return GL.games.filter(g=>myTurn(g)||(g.status==="invite"&&g.me==="b")).length}
-async function gRefresh(){if(!P.profile||!P.cfg||!P.cfg.lb)return;try{const d=await gApi({op:"list"});if(d&&d.ok&&Array.isArray(d.games)){GL=Object.assign(d,{at:Date.now()});gRecord()}else GL.at=Date.now()}catch(e){}}
+async function gRefresh(){if(!P.profile||!srvOn())return;try{const d=await gApi({op:"list"});if(d&&d.ok&&Array.isArray(d.games)){GL=Object.assign(d,{at:Date.now()});gRecord()}else GL.at=Date.now()}catch(e){}}
 function gRecord(){const W=gStats();let ch=false;GL.games.forEach(g=>{if(g.status!=="done"||P.gseen[g.gid])return;P.gseen[g.gid]=1;ch=true;
   const r=g.winner==="draw"||g.winner===""?"d":(g.winner===g.me||(g.type==="ttt"&&g.winner===(g.me==="a"?"X":"O")))?"w":"l";W[g.type][r]++});
   const ks=Object.keys(P.gseen);if(ks.length>200)ks.slice(0,ks.length-200).forEach(k=>delete P.gseen[k]);if(ch)save()}
@@ -1592,7 +1760,7 @@ function board(tab){
     app.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>greetModal(rows.find(r=>r.id===b.dataset.to)));
   };
   const mine={players:[payload()]};
-  if(!(P.cfg&&P.cfg.lb)){render(mine,"Рейтинг класу скоро запрацює. Поки тут лише твій результат.");return}
+  if(!srvOn()){render(mine,"Рейтинг класу скоро запрацює. Поки тут лише твій результат.");return}
   render(P.lb||mine,"Завантажую…");
   sync().then(fetchBoard).then(d=>{if(backFn===home&&app.querySelector('.lb'))render(d,"")}).catch(()=>{if(backFn===home&&app.querySelector('.lb'))render(P.lb||mine,"Немає інтернету — показую останній збережений рейтинг.")});
 }

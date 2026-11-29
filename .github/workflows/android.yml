@@ -24,7 +24,7 @@ jobs:
           VER=$(grep -oP 'const APP_VERSION="\K[0-9.]+' src/app/index.html | head -1)
           echo "VER=$VER" >> $GITHUB_ENV
           W=android/app/src/main/assets/www; mkdir -p $W
-          cp src/app/index.html $W/app.html; cp data.js $W/; python3 src/build_schools.py; cp data/schools.json $W/
+          cp src/app/index.html $W/app.html; cp data.js $W/; python3 src/build_schools.py; cp data/schools.json $W/; mkdir -p $W/fb; for m in app auth firestore; do curl -fsSL https://www.gstatic.com/firebasejs/10.14.1/firebase-$m-compat.js -o $W/fb/firebase-$m-compat.js; done
           sed "s/__BUNDLED__/$VER/" src/app/loader.html > $W/index.html
       - name: Firebase і ключ підпису
         env:
