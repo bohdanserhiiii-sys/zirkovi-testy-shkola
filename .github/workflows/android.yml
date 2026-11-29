@@ -1,7 +1,7 @@
 # Збирає Android-додаток для Google Play (AAB) і APK для перевірки.
 # Підпис — ключем завантаження із секретів репозиторію:
 #   UPLOAD_KEYSTORE_B64 (keystore у base64), UPLOAD_KEYSTORE_PASSWORD, UPLOAD_KEY_ALIAS
-# Firebase (push) — секрет GOOGLE_SERVICES_JSON (вміст google-services.json).
+# Firebase (push): android/app/google-services.json лежить у репо (публічні ідентифікатори, не секрет); секрет GOOGLE_SERVICES_JSON, якщо заданий, його замінює.
 # Запуск: вкладка Actions → «Android» → Run workflow, або автоматично при зміні android/** чи src/app/**.
 name: Android
 on:

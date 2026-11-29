@@ -24,3 +24,11 @@
 - [ ] Android-проєкт (Gradle, збірка через GitHub Actions), ключ завантаження — на Диск.
 - [ ] Політика конфіденційності, тексти для Play.
 - [ ] Питання для класів, крім 2-го.
+
+
+## Firebase (створено 2026-11-29)
+- Проєкт: `zirkovi-testy-shkola` (номер 427111026330), план Spark (безкоштовний), Firestore `(default)` у europe-central2 (Варшава), режим production (усе закрито, доступ лише за правилами).
+- Authentication: увімкнено лише анонімний вхід (Auto clean-up ВИМКНЕНО — інакше акаунти дітей зникали б через 30 днів).
+- Веб-додаток `zirkovi-web`: конфіг у `firebase/web-config.json` (ключ публічний, захист — правила Firestore).
+- Android-додаток `zirkovi-android` (ua.bsa.zirkovitesty): `android/app/google-services.json` у репо.
+- Особисту пошту власника ніде не вказувати — контакт для політики конфіденційності буде пізніше.

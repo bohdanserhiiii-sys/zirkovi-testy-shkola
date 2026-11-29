@@ -1,0 +1,19 @@
+{
+  "project_info": {
+    "project_number": "427111026330",
+    "project_id": "zirkovi-testy-shkola",
+    "storage_bucket": "zirkovi-testy-shkola.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:427111026330:android:76015f65a746a2a2a25923",
+        "android_client_info": { "package_name": "ua.bsa.zirkovitesty" }
+      },
+      "oauth_client": [],
+      "api_key": [ { "current_key": "AIzaSyAP9DYNYYIth5z-cJBkBHGr6OuhzstZMko" } ],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}
