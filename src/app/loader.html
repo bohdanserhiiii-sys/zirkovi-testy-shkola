@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Зіркові тести</title><style>html,body{margin:0;background:#EAF4FF}</style></head><body>
+<script>
+// APK loader: runs the newest downloaded copy of the app if it is newer than the one inside the APK
+// (app.html). If a downloaded copy fails to start twice in a row, it is dropped and app.html is used.
+(function(){
+  var B="__BUNDLED__",c=null,t=0;
+  function gt(a,b){a=String(a).split(".").map(Number);b=String(b).split(".").map(Number);
+    for(var i=0;i<Math.max(a.length,b.length);i++){var x=a[i]||0,y=b[i]||0;if(x!==y)return x>y}return false}
+  try{c=JSON.parse(localStorage.getItem("zt-code")||"null");t=+(localStorage.getItem("zt-try")||0)}catch(e){}
+  if(c&&c.html&&gt(c.v,B)&&t<2){
+    try{localStorage.setItem("zt-try",String(t+1))}catch(e){}
+    setTimeout(function(){document.open();document.write(c.html);document.close()},0);
+  }else{
+    try{if(c&&t>=2)localStorage.setItem("zt-bad",String(c.v));if(c)localStorage.removeItem("zt-code");localStorage.removeItem("zt-try")}catch(e){}
+    location.replace("app.html");
+  }
+})();
+</script></body></html>

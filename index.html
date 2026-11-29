@@ -1,0 +1,1676 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Зіркові тести">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#EAF4FF">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" href="icon-192.png?v=2">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Зіркові тести</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Nunito:wght@500;700;800&family=Press+Start+2P&display=swap">
+<style>
+/* Each world re-skins the same layout through these tokens. Default = before a world is chosen. */
+:root{
+  --bg:#EAF4FF; --bg2:linear-gradient(160deg,#FFE7A8 0%,#BFE3FF 50%,#F9C9E3 100%); --card:#FFFFFF; --ink:#1C2B4A; --muted:#5D6B86; --line:#D5E2F2;
+  --acc:#2F7BEA; --acc-soft:#DCEBFF; --on-acc:#FFFFFF;
+  --sun:#FFB627; --sun-ink:#5A3A00; --good:#1FA670; --good-soft:#D9F5E8; --bad:#E0386E; --bad-soft:#FCE1EA;
+  --lock:#EEF2F7; --r:22px; --rs:14px; --shadow:0 3px 0 rgba(0,0,0,.08);
+  --display:"Rubik","Trebuchet MS",system-ui,sans-serif; --title:var(--display);
+  --body:"Nunito","Segoe UI",system-ui,sans-serif; --title-size:26px;
+}
+:root[data-world="cube"]{
+  --bg:#79B9EE; --bg2:linear-gradient(#79B9EE 0,#A9D6F7 60%,#79B9EE 100%);
+  --card:#F3EAD9; --ink:#2B1D0E; --muted:#6E5A40; --line:#C9B48F;
+  --acc:#3E9A3A; --acc-soft:#DCEFC9; --on-acc:#FFFFFF; --sun:#F7C531; --sun-ink:#4A3300;
+  --lock:#E3D6BE; --r:6px; --rs:4px; --shadow:0 4px 0 #8A7452;
+  --title:"Press Start 2P","Rubik",monospace; --title-size:17px;
+}
+:root[data-world="pets"]{
+  --bg:#FFE6F0; --bg2:radial-gradient(circle at 15% 10%,#FFF3C9 0 80px,transparent 81px),radial-gradient(circle at 90% 30%,#E5DDFF 0 110px,transparent 111px);
+  --card:#FFFFFF; --ink:#4A2340; --muted:#8C6283; --line:#F6CFE0;
+  --acc:#F2559A; --acc-soft:#FFE0EE; --on-acc:#FFFFFF; --sun:#FFC94A; --sun-ink:#5A3A00;
+  --lock:#FBEAF2; --r:28px; --rs:20px; --shadow:0 4px 0 #F6CFE0;
+}
+:root[data-world="space"]{
+  --bg:#0B1030; --bg2:radial-gradient(1.5px 1.5px at 20% 30%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 70% 15%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 40% 80%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 85% 65%,#FFD166 50%,transparent 51%),radial-gradient(1px 1px at 10% 70%,#fff 50%,transparent 51%);
+  --card:#161E4A; --ink:#EEF2FF; --muted:#A6B0DA; --line:#2C3772;
+  --acc:#7C9CFF; --acc-soft:#232E66; --on-acc:#0B1030; --sun:#FFD166; --sun-ink:#3A2800;
+  --good:#45E0A0; --good-soft:#123E3A; --bad:#FF6F91; --bad-soft:#4A1F3A; --lock:#20295C; --shadow:0 4px 0 #070A20;
+  color-scheme:dark;
+}
+:root[data-world="dragon"]{
+  --bg:#DDF1D4; --bg2:linear-gradient(160deg,#E9F7E2,#CFEAC2);
+  --card:#FFFDF6; --ink:#1F3B24; --muted:#5D7A62; --line:#C2DDB6;
+  --acc:#2E9E5B; --acc-soft:#DDF3E5; --on-acc:#FFFFFF; --sun:#FF9A3C; --sun-ink:#4A2300;
+  --lock:#EAF2E4; --r:24px; --rs:16px; --shadow:0 4px 0 #B5D3A7;
+}
+:root[data-world="unicorn"]{
+  --bg:#F3EAFF; --bg2:linear-gradient(135deg,#FFE3EC 0%,#FFF4D6 25%,#E2F8E9 50%,#DDEBFF 75%,#EEE2FF 100%);
+  --card:#FFFFFF; --ink:#3D2A5C; --muted:#7A6799; --line:#E3D5F7;
+  --acc:#9B5CF6; --acc-soft:#EFE5FF; --on-acc:#FFFFFF; --sun:#FFC23D; --sun-ink:#4A3300;
+  --lock:#F2ECFB; --r:28px; --rs:20px; --shadow:0 4px 0 #E3D5F7;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);background-image:var(--bg2);background-attachment:fixed;color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;
+  padding:max(14px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(32px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));min-height:100vh}
+.wrap{max-width:480px;margin:0 auto}
+.screen{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:18px;min-height:calc(100vh - 60px);display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-family:var(--title);font-size:var(--title-size);font-weight:800;line-height:1.35}
+h2{font-size:22px;font-weight:700;text-align:center;line-height:1.3}
+h3{font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:6px}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px}
+.pill{background:var(--sun);color:var(--sun-ink);font-weight:800;border-radius:99px;padding:6px 12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.streak{display:flex;gap:6px}
+.streak span{flex:1;height:32px;border-radius:var(--rs);background:var(--lock);display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--muted)}
+.streak span.on{background:var(--acc);color:var(--on-acc)}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:var(--rs);padding:12px;transition:transform .12s;box-shadow:var(--shadow)}
+.row:active{transform:translateY(2px)}
+.ic{width:48px;height:48px;border-radius:var(--rs);display:grid;place-items:center;font-size:22px;flex-shrink:0;font-weight:800;font-family:var(--display);background:var(--acc-soft);color:var(--acc)}
+.grow{flex:1;min-width:0}
+.t{font-weight:800}
+.s{font-size:14px;color:var(--muted)}
+.topics{display:block;font-size:13px;color:var(--muted);line-height:1.35;margin-top:2px}
+.stars{font-size:17px;letter-spacing:1px;white-space:nowrap;color:var(--sun);font-weight:800}
+.back{border:2px solid var(--line);background:var(--card);border-radius:var(--rs);padding:6px 12px;font-weight:800}
+.prog{display:flex;gap:4px;flex:1}
+.prog i{flex:1;height:10px;border-radius:5px;background:var(--lock)}
+.prog i.d{background:var(--good)} .prog i.x{background:var(--bad)} .prog i.c{background:var(--sun)}
+.opt{width:100%;border:3px solid var(--line);background:var(--card);border-radius:var(--rs);padding:14px 10px;font-size:19px;font-weight:700;font-family:var(--display);line-height:1.3;transition:transform .12s;overflow-wrap:anywhere;box-shadow:var(--shadow)}
+.opt:active{transform:translateY(2px)}
+.opts{display:grid;gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ok{background:var(--good-soft)!important;border-color:var(--good)!important;color:var(--good)!important}
+.no{background:var(--bad-soft)!important;border-color:var(--bad)!important;color:var(--bad)!important}
+.things{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:36px;padding:10px;background:var(--acc-soft);border-radius:var(--r)}
+.things span{animation:drop .4s backwards}
+.slots{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+.slot{width:44px;height:54px;border-radius:var(--rs);border:3px dashed var(--line);display:grid;place-items:center;font-size:24px;font-weight:800;font-family:var(--display)}
+.slot.f{border-style:solid;border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+.letters{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.letter{width:52px;height:52px;border-radius:var(--rs);border:3px solid var(--line);background:var(--card);font-size:24px;font-weight:800;font-family:var(--display);box-shadow:var(--shadow)}
+.letter[disabled]{opacity:.25}
+.hint{text-align:center;font-size:20px;color:var(--muted);font-weight:700}
+.hint.big{font-size:56px}
+.pair{padding:12px 6px;font-size:16px}
+.pair.sel{border-color:var(--acc);background:var(--acc-soft)}
+.pair.done{opacity:.35}
+.fb{text-align:center;min-height:56px;font-weight:800;font-size:17px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.fb .ex{font-weight:600;font-size:15px;color:var(--muted);max-width:36ch}
+.bigstar{font-size:44px;display:inline-block;animation:pop .5s;color:var(--sun);line-height:1}
+.speak{border:2px solid var(--line);background:var(--acc-soft);color:var(--acc);border-radius:var(--rs);padding:6px 10px;font-weight:800}
+.reward{background:var(--acc-soft);color:var(--ink);border-radius:var(--r);padding:16px;text-align:center;font-weight:800}
+.coll{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.coll div{aspect-ratio:1;border-radius:var(--rs);display:grid;place-items:center;font-size:32px;background:var(--acc-soft)}
+.coll div.x{background:var(--lock);font-size:22px;color:var(--muted);font-family:var(--display);font-weight:800}
+.cta{background:var(--acc);color:var(--on-acc);border:none;border-radius:var(--rs);padding:16px;font-size:19px;font-weight:800;font-family:var(--display);width:100%;box-shadow:0 4px 0 rgba(0,0,0,.22)}
+.cta:active{transform:translateY(2px)}
+.cta[disabled]{opacity:.45}
+.ghost{background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:var(--shadow)}
+.stat{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.bar{height:12px;border-radius:6px;background:var(--lock);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--good)}
+.xpbar{height:14px;border-radius:7px;background:var(--lock);overflow:hidden;border:2px solid var(--line)}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),var(--acc))}
+.miss{padding:10px 12px;border-radius:var(--rs);background:var(--bad-soft);font-size:15px}
+.miss b{color:var(--good)}
+.note{padding:12px 14px;border-radius:var(--rs);background:var(--acc-soft);font-size:16px;line-height:1.45;font-weight:600}
+.wig{animation:wig .5s}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.confetti i{position:absolute;top:-20px;width:10px;height:14px;border-radius:3px;animation:fall 1.6s linear forwards}
+.foot{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;margin-top:auto;padding-top:8px}
+.link{background:none;border:none;color:var(--muted);font-weight:700;font-size:14px;text-decoration:underline;padding:6px}
+.field{display:grid;gap:4px;font-weight:800}
+.field input{border:3px solid var(--line);border-radius:var(--rs);padding:12px 14px;font-size:19px;background:var(--card);font-weight:700;width:100%}
+.err{color:var(--bad);font-weight:800;font-size:15px;min-height:22px}
+/* Hero: main figure in the middle, unlocked items pinned around it */
+.hero{position:relative;width:var(--hs,180px);height:var(--hs,180px);flex-shrink:0;border-radius:50%;background:radial-gradient(circle at 50% 60%,var(--acc-soft) 0 62%,transparent 63%);display:grid;place-items:center}
+:root[data-world="cube"] .hero{border-radius:var(--rs)}
+.hero .main{font-size:calc(var(--hs,180px)*.5);line-height:1;display:grid;place-items:center}
+.hero .main svg{width:calc(var(--hs,180px)*.62);height:auto;image-rendering:pixelated}
+.hero .it{position:absolute;font-size:calc(var(--hs,180px)*.2);line-height:1}
+.hero .it.top{top:2%;left:50%;transform:translateX(-50%)}
+.hero .it.tr{top:12%;right:4%}
+.hero .it.tl{top:12%;left:4%}
+.hero .it.br{bottom:6%;right:4%}
+.hero .it.bl{bottom:6%;left:4%}
+.hero .it.bg{inset:0;display:grid;place-items:center;font-size:calc(var(--hs,180px)*.95);opacity:.22;z-index:0}
+.hero .main{position:relative;z-index:1}
+.hero.bounce .main{animation:bob 2.4s ease-in-out infinite}
+.lvl{display:inline-block;background:var(--acc);color:var(--on-acc);font-weight:800;border-radius:99px;padding:2px 10px;font-size:14px;font-family:var(--display)}
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.item{border:2px solid var(--line);border-radius:var(--rs);padding:10px 4px;background:var(--card);text-align:center;font-size:13px;font-weight:700;line-height:1.25;box-shadow:var(--shadow)}
+.item .e{font-size:30px;display:block;line-height:1.2}
+.item.off{opacity:.45}
+.item.lock{background:var(--lock);box-shadow:none;color:var(--muted)}
+.item.lock .e{filter:grayscale(1);opacity:.35}
+.worlds{display:grid;gap:10px}
+.world{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;border:3px solid transparent;text-align:left;width:100%}
+.world.sel{border-color:#1C2B4A}
+.world .we{font-size:40px;width:56px;text-align:center}
+.faces{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.faces button{font-size:34px;width:60px;height:60px;border-radius:var(--rs);border:3px solid var(--line);background:var(--card)}
+.faces button.sel{border-color:var(--acc);background:var(--acc-soft)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex-shrink:0;border:2px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-weight:800;font-size:14px}
+.tabs button.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.lb{display:grid;gap:8px}
+.lbr{display:flex;align-items:center;gap:8px;padding:8px 10px;min-width:0;border-radius:var(--rs);border:2px solid var(--line);background:var(--card)}
+.lbr .t{overflow-wrap:break-word}
+.lbr .s{display:block}
+.lbr .s .pts{color:var(--ink,inherit);font-size:1.15em}
+.lbr .mini{flex:none}
+.lbr.me{border-color:var(--acc);background:var(--acc-soft)}
+.lbr .n{flex:none;width:26px;text-align:center;font-weight:800;font-family:var(--display);font-size:18px;color:var(--muted)}
+.lbr .f{flex:none;font-size:28px;width:34px;text-align:center}
+.lbr .pts{flex:none;font-weight:800;font-family:var(--display);white-space:nowrap;text-align:right}
+.banner{background:var(--sun);color:var(--sun-ink);border-radius:var(--rs);padding:10px 12px;font-weight:800;display:flex;gap:10px;align-items:center}
+.banner button{margin-left:auto;border:none;background:var(--card);color:var(--ink);border-radius:var(--rs);padding:6px 10px;font-weight:800}
+.modal{position:fixed;inset:0;background:rgba(10,15,40,.55);display:grid;place-items:center;z-index:6;padding:16px}
+.modal>div{background:var(--card);border-radius:var(--r);padding:20px;max-width:380px;width:100%;text-align:center;display:grid;gap:12px;justify-items:center;animation:pop .4s}
+select{font:inherit;color:inherit;border:3px solid var(--line);border-radius:var(--rs);padding:12px 10px;font-size:18px;background:var(--card);font-weight:700;width:100%}
+.bdrow{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+/* Holidays: animated layer, greeting splash, home cards */
+.fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.fx.soft{opacity:.38}
+.fx i{position:absolute;top:-12vh;font-style:normal;line-height:1;animation:fxfall linear infinite;will-change:transform}
+.fx.up i{top:auto;bottom:-12vh;animation-name:fxrise}
+.fx .burst{position:absolute;width:0;height:0}
+.fx .burst b{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;animation:burst 1.2s ease-out forwards}
+@keyframes fxfall{to{transform:translate(var(--dx,0),125vh) rotate(var(--rot,0deg))}}
+@keyframes fxrise{to{transform:translate(var(--dx,0),-125vh) rotate(var(--rot,0deg))}}
+@keyframes burst{from{transform:rotate(var(--a)) translateX(0);opacity:1}to{transform:rotate(var(--a)) translateX(var(--r));opacity:0}}
+.hsplash{position:fixed;inset:0;z-index:7;display:grid;place-items:center;padding:16px;background:var(--hbg2,none),var(--hbg,#223)}
+.hsplash>.fx{position:absolute;z-index:0}
+.hsplash>.card{position:relative;z-index:1;background:var(--card);border-radius:var(--r);padding:20px;max-width:440px;width:100%;display:grid;gap:12px;justify-items:center;text-align:center;animation:pop .5s;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.hsplash .big{font-size:76px;line-height:1;animation:bob 2.2s ease-in-out infinite}
+.hsplash .btns{display:grid;gap:10px;width:100%}
+.factc{background:var(--acc-soft);border-radius:var(--rs);padding:12px 14px;font-weight:700;text-align:left;width:100%;line-height:1.45;animation:drop .35s}
+.dots{display:flex;gap:6px;justify-content:center}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--acc)}
+.hol{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid var(--line);border-radius:var(--rs);padding:12px;box-shadow:var(--shadow);background:linear-gradient(120deg,var(--card) 55%,var(--acc-soft))}
+.hol .ic{font-size:30px;background:var(--sun);color:var(--sun-ink)}
+.fact{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:var(--rs);background:var(--acc-soft);border:2px dashed var(--line);animation:drop .4s}
+.fact .fe{font-size:30px;line-height:1.1}
+.fact .t{display:block;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.fact button{border:none;background:none;font-size:18px;padding:2px 4px;font-weight:800;color:var(--muted)}
+.coll div{position:relative}
+.coll small{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:10px;font-weight:800;color:var(--muted);font-family:var(--body)}
+.greets{display:grid;gap:8px;width:100%}
+.greets button{border:2px solid var(--line);background:var(--card);border-radius:var(--rs);padding:12px;font-weight:800;font-size:17px;text-align:left;box-shadow:var(--shadow)}
+.inb{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:var(--rs);border:2px solid var(--line);background:var(--card)}
+.inb.new{border-color:var(--acc);background:var(--acc-soft)}
+.mini{border:2px solid var(--line);background:var(--acc-soft);color:var(--acc);border-radius:var(--rs);padding:6px 10px;font-weight:800;white-space:nowrap}
+/* Chat */
+.chatlog{display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 330px);min-height:220px;overflow-y:auto;padding:6px 2px;border-radius:var(--rs)}
+.msg{display:flex;gap:8px;align-items:flex-end;max-width:88%}
+.msg.me{align-self:flex-end;flex-direction:row-reverse}
+.msg .mf{font-size:26px;line-height:1}
+.msg .mb{background:var(--lock);border-radius:16px 16px 16px 4px;padding:8px 12px;display:grid;gap:2px}
+.msg.me .mb{background:var(--acc);color:var(--on-acc);border-radius:16px 16px 4px 16px}
+.msg.tst .mb{outline:2px dashed var(--sun)}
+.msg .mn{font-size:13px;font-weight:800;color:var(--acc)}
+.msg .mt{font-weight:700;overflow-wrap:anywhere}
+.msg .mm{font-size:11px;opacity:.7}
+.rep{border:none;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+.cday{align-self:center;font-size:12px;font-weight:800;color:var(--muted);background:var(--lock);border-radius:99px;padding:2px 10px}
+.cin{display:flex;gap:8px}
+.cin input{flex:1;min-width:0;border:3px solid var(--line);border-radius:var(--rs);padding:12px;font-size:17px;background:var(--card);font-weight:700}
+.emo{display:flex;gap:4px;overflow-x:auto}
+.emo button{border:2px solid var(--line);background:var(--card);border-radius:var(--rs);font-size:22px;padding:4px 8px;flex-shrink:0}
+/* Tablets: wider card, bigger type and targets, lists in two columns */
+.ondot{position:absolute;right:-2px;bottom:0;width:11px;height:11px;border-radius:50%;background:#2DBE60;border:2px solid var(--card);box-shadow:0 0 0 0 rgba(45,190,96,.5);animation:onp 2s infinite}
+.lbr .f{position:relative}.onl .ondot{position:static;display:inline-block;vertical-align:middle}
+@keyframes onp{0%{box-shadow:0 0 0 0 rgba(45,190,96,.5)}70%{box-shadow:0 0 0 6px rgba(45,190,96,0)}100%{box-shadow:0 0 0 0 rgba(45,190,96,0)}}
+.ctoast{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;width:min(92vw,440px);padding:10px 14px;border:2px solid var(--acc);border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.18);text-align:left;font:inherit;animation:ctin .35s ease}
+.ctoast .cf{font-size:28px}.ctoast .cb{display:grid;min-width:0;flex:1}.ctoast .cb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ctoast .cmore{background:var(--acc);color:#fff;border-radius:10px;padding:2px 8px;font-weight:800}
+.ctoast.out{opacity:0;transform:translate(-50%,-20px);transition:.35s}@keyframes ctin{from{opacity:0;transform:translate(-50%,-20px)}to{opacity:1;transform:translate(-50%,0)}}
+.bsw{display:grid;gap:10px}
+@media (orientation:landscape) and (min-width:700px){.bsw{grid-template-columns:3fr 2fr;align-items:start;gap:20px}.bsw .bsg.sm{max-width:300px}}
+.bsg{display:grid;grid-template-columns:18px repeat(6,1fr);gap:4px;width:100%;max-width:360px;margin:0 auto}
+.bsg.sm{max-width:220px;gap:2px}.bsg .lb{display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--muted,#888)}
+.bc{aspect-ratio:1;border:2px solid var(--line);border-radius:8px;background:var(--card);padding:0;font-size:18px;line-height:1;display:grid;place-items:center}
+.bsg.sm .bc{border-width:1px;border-radius:5px;font-size:12px}
+.bc.ship{background:#7C8BA8;border-color:#5A6A88}.bc.ship.sel{background:var(--sun);border-color:var(--sun)}
+.bc.hit{background:#FFD9C7;border-color:var(--bad)}.bc.sunk{background:var(--bad);border-color:var(--bad)}.bc.miss{background:var(--line);color:var(--ink)}
+.bc.pend,.acell.pend{opacity:.5}.bc:not(:disabled){cursor:pointer}
+.agrid{display:grid;gap:6px;width:100%;margin:0 auto}
+.acell{aspect-ratio:1;display:grid;place-items:center;border:2px solid var(--line);border-radius:var(--rs);background:var(--card);font-weight:800;font-family:var(--display);color:var(--ink);padding:0;line-height:1;box-shadow:var(--shadow);user-select:none;-webkit-user-select:none}
+.acell.win{background:var(--sun);border-color:var(--sun);animation:pop .5s ease 2}
+.acell.done{background:var(--good-soft);border-color:var(--good);opacity:.75}
+.acell.hint{background:var(--sun);border-color:var(--sun)}
+.acell.pc span{visibility:hidden}.acell.pc{background:var(--acc)}.acell.pc.up,.acell.pc.done{background:var(--card)}.acell.pc.up span,.acell.pc.done span{visibility:visible}
+.shk{animation:shk .35s}@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.cbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.cbar i{display:block;height:100%;background:var(--acc);animation:cbar linear forwards}@keyframes cbar{from{width:100%}to{width:0}}
+.list2{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.list2>*{min-width:0}
+@media (min-width:700px){
+  body{font-size:19px;padding:24px}
+  .wrap{max-width:860px}
+  .screen{padding:28px;gap:18px}
+  h1{font-size:calc(var(--title-size) + 6px)}
+  h2{font-size:28px}
+  .list2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .list2>h3{grid-column:1/-1}
+  .ic{width:58px;height:58px;font-size:26px}
+  .opt{font-size:24px;padding:20px 14px}
+  .letter{width:64px;height:64px;font-size:30px}
+  .slot{width:54px;height:66px;font-size:30px}
+  .things{font-size:46px}
+  .items{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .coll{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .worlds{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fb{font-size:20px}.fb .ex{font-size:18px}
+  .cta{font-size:22px;padding:18px}
+  .qwrap{max-width:640px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:18px}
+}
+@media (min-width:1000px){.wrap{max-width:980px}.items{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* Phones in landscape: keep things compact */
+@media (max-height:500px) and (orientation:landscape){.screen{min-height:0}.hero{--hs:120px!important}}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes drop{from{transform:translateY(-14px);opacity:0}}
+@keyframes wig{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap"><main class="screen" id="app" aria-live="polite">
+  <h1>Зіркові тести</h1>
+  <p class="s">Завантажую…</p>
+</main></div>
+<script src="data.js"></script>
+<script>
+"use strict";
+/* ---------- Config ---------- */
+const APP_VERSION="2.0";
+// Ready-made greetings kids can send each other (no free text). Only append: the index is stored on the server.
+const GREETS=["🎂 З днем народження!","⭐ Ти молодець!","🏆 Вітаю з перемогою!","💪 Так тримати!","🏁 Давай змагатися!","🤝 Ти класний друг!","🎄 Зі святом!","😊 Гарного дня!"];
+const MONTHS=["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"];
+const MONTHS_N=["Січень","Лютий","Березень","Квітень","Травень","Червень","Липень","Серпень","Вересень","Жовтень","Листопад","Грудень"];
+const SITE="https://bohdanserhiiii-sys.github.io/zirkovi-testy-shkola/";
+const PER_ROUND=10;
+const DEFAULT_LB="";   // новий сервер (Firebase) — окремо від 2-А
+const SUBJ_STYLE={m:{ic:"7+"},u:{ic:"Аа"},s:{ic:"🌍"},mat:{ic:"➗"},alg:{ic:"𝑥²"},geo:{ic:"📐"},fiz:{ic:"⚛️"},him:{ic:"🧪"},bio:{ic:"🧬"},gg:{ic:"🗺️"},ist:{ic:"🏛️"},um:{ic:"Аа"},ul:{ic:"📕"},zl:{ic:"📗"},en:{ic:"🇬🇧"},pr:{ic:"🌿"},inf:{ic:"💻"}};
+const SUBJ_SHORT={m:"Математика",u:"Укр. мова",s:"Я пізнаю світ"};
+const STICKERS=["🚀","🦖","🪐","👑","⚽","🦋","🐬","🏆","🌈","🦄","🐙","🎸","🦁","🍀","🐝","🎨","🚂","🦉","🌵","🐳","🏰","🦜","🍉","⭐"];
+// Альбоми наліпок: наступний відкривається, коли зібрано попередній
+const ALBUMS=[{e:"🎁",n:"Пригоди",l:STICKERS},
+  {e:"🐾",n:"Тварини світу",l:["🐘","🦒","🦓","🐼","🐨","🦘","🦙","🐧","🦔","🐢","🦊","🐺","🦌","🐿️","🦦","🦥","🐆","🦈","🦭","🐊","🦚","🐸","🦫","🐞"]},
+  {e:"🌌",n:"Космос і техніка",l:["🛩️","🛰️","🌙","☄️","🌍","🔭","🤖","🚁","✈️","🚜","🏎️","🚢","🚤","🚲","🛴","🧲","💡","🔬","⚙️","🧪","🎮","📡","🌋","🗿"]}];
+const GOLD=["🥇","💎","🏅","🏺","🔮","🪙","🎖️","🏵️","💫","🔱","⚜️","🪩"];
+function albumNow(){return ALBUMS.find(a=>a.l.some(x=>!P.stickers.includes(x)))||null}
+function albumIdx(){const a=albumNow();return a?ALBUMS.indexOf(a):ALBUMS.length}
+const PRAISE=["Молодець!","Супер!","Чудово!","Так тримати!","Блискуче!","Розумниця!"];
+
+/* ---------- Worlds & heroes (original characters) ---------- */
+// Pixel hero for the cube world: armour/tool colour changes with the tier.
+const CUBE_GRID=[
+"....HHHHHH......",
+"...HHHHHHHH.....",
+"...HSSSSSSH.....",
+"...SSESSESS.....",
+"...SSSSSSSS.....",
+"...SSSMMSSS..W..",
+"....SSSSSS..WWW.",
+"..AAAAAAAAAA.W..",
+".SAAAAAAAAAAST..",
+".SAAAAAAAAAAST..",
+".SAAAAAAAAAAS...",
+"..AABBBBBBAA....",
+"...LLLLLLLL.....",
+"...LLL..LLL.....",
+"...LLL..LLL.....",
+"...FFF..FFF....."];
+const CUBE_TIERS=[
+  {lvl:1,name:"Дерев'яне спорядження",c:"#A0703F",d:"#6E4A26"},
+  {lvl:3,name:"Кам'яне спорядження",c:"#9A9A9A",d:"#5E5E5E"},
+  {lvl:6,name:"Залізне спорядження",c:"#E2E5EA",d:"#A6ACB5"},
+  {lvl:10,name:"Золоте спорядження",c:"#F7CE46",d:"#C8961A"},
+  {lvl:15,name:"Діамантове спорядження",c:"#5BE7E2",d:"#1FA7B5"}];
+function cubeSvg(lvl){
+  const t=[...CUBE_TIERS].reverse().find(x=>lvl>=x.lvl);
+  const col={H:"#3B2A1A",S:"#F2C69B",E:"#2A3D8F",M:"#B5654A",A:t.c,B:t.d,L:"#3557A6",F:t.d,W:t.c,T:"#7A5230"};
+  let r="";CUBE_GRID.forEach((row,y)=>[...row].forEach((ch,x)=>{if(col[ch])r+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${col[ch]}"/>`}));
+  return `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+}
+const WORLDS={
+  teen:{name:"Учень",e:"🎓",tag:"",bg:"linear-gradient(#E8EEF9,#D5DFF2)",items:[]},
+  cube:{name:"Кубічний світ",e:"⛏️",tag:"Копай, будуй, прокачуй спорядження",bg:"linear-gradient(#8FD06A,#5EA548)",
+    items:[{l:2,e:"🔦",n:"Ліхтарик",p:"tl"},{l:4,e:"🗺️",n:"Карта скарбів",p:"bl"},{l:7,e:"🛡️",n:"Щит",p:"tr"},{l:9,e:"💎",n:"Самоцвіт",p:"br"},{l:12,e:"👑",n:"Корона майстра",p:"top"},{l:18,e:"🏰",n:"Власний замок",p:"bg"}]},
+  pets:{name:"Чарівні улюбленці",e:"🐱",tag:"Обери улюбленця й одягай його",bg:"linear-gradient(#FFC6DD,#FFA6CA)",faces:["🐱","🐶","🐰","🐼","🦊","🐹","🐨","🐯"],
+    items:[{l:2,e:"🎀",n:"Бантик",p:"top"},{l:4,e:"🎈",n:"Повітряна кулька",p:"tr"},{l:6,e:"🧁",n:"Капкейк",p:"bl"},{l:9,e:"👑",n:"Корона",p:"top"},{l:12,e:"🦋",n:"Метелик-друг",p:"tl"},{l:15,e:"🌈",n:"Веселка",p:"bg"},{l:18,e:"💖",n:"Чарівне серце",p:"br"}]},
+  space:{name:"Космічна станція",e:"🧑‍🚀",tag:"Літай до зірок і відкривай планети",bg:"linear-gradient(#3A4A9F,#1A2160)",
+    items:[{l:2,e:"🛰️",n:"Супутник",p:"tl"},{l:4,e:"🚀",n:"Ракета",p:"tr"},{l:7,e:"☄️",n:"Комета",p:"bl"},{l:10,e:"👽",n:"Друг-прибулець",p:"br"},{l:13,e:"🌟",n:"Зоряна корона",p:"top"},{l:17,e:"🪐",n:"Своя планета",p:"bg"}]},
+  dragon:{name:"Драконяча долина",e:"🐉",tag:"Виховай дракона з маленького яйця",bg:"linear-gradient(#9EE07F,#4FB06A)",
+    stages:[{l:1,e:"🥚",n:"Чарівне яйце"},{l:3,e:"🦎",n:"Дракончик-малюк"},{l:7,e:"🐲",n:"Юний дракон"},{l:12,e:"🐉",n:"Великий дракон"}],
+    items:[{l:5,e:"🔥",n:"Вогняний подих",p:"tr"},{l:8,e:"💰",n:"Скарб",p:"bl"},{l:10,e:"💎",n:"Кристал",p:"br"},{l:14,e:"👑",n:"Корона дракона",p:"top"},{l:18,e:"🌋",n:"Вулкан-дім",p:"bg"}]},
+  unicorn:{name:"Єдинороги й веселка",e:"🦄",tag:"Збирай блискітки та чари",bg:"linear-gradient(90deg,#FFB3C7,#FFE08A,#A8EBC0,#A9C8FF,#D6B5FF)",
+    stages:[{l:1,e:"🐴",n:"Поні"},{l:4,e:"🦄",n:"Єдиноріг"}],
+    items:[{l:2,e:"🌸",n:"Квіточка",p:"tl"},{l:6,e:"⭐",n:"Зірочка",p:"tr"},{l:8,e:"🦋",n:"Метелик",p:"bl"},{l:11,e:"👑",n:"Корона",p:"top"},{l:14,e:"✨",n:"Блискітки",p:"br"},{l:16,e:"🌈",n:"Веселка",p:"bg"}]}
+};
+const levelOf=xp=>Math.floor(Math.sqrt((xp||0)/50))+1;      // 50xp→2, 200→3, 450→4, 800→5 …
+const xpFor=l=>50*(l-1)*(l-1);
+function heroMain(w,lvl){
+  const W=WORLDS[w];
+  if(w==="cube")return cubeSvg(lvl);
+  if(w==="pets")return esc(P.profile.face||W.faces[0]);
+  if(W.stages)return [...W.stages].reverse().find(s=>lvl>=s.l).e;
+  return W.e;
+}
+function heroFace(w,lvl){if(w==="cube")return "⛏️";if(w==="pets")return P.profile.face||"🐱";if(WORLDS[w].stages)return [...WORLDS[w].stages].reverse().find(s=>lvl>=s.l).e;return WORLDS[w].e}
+function heroHtml(size,bounce){
+  const w=P.profile.world,lvl=levelOf(P.xp),W=WORLDS[w];
+  const bySpot={};W.items.forEach(it=>{if(lvl>=it.l&&!P.profile.off.includes(it.e+it.n))bySpot[it.p]=it});
+  const ev=DB&&mainEvent();if(ev&&ev.acc)bySpot.top={e:ev.acc,p:"top"};
+  if(isMyBirthday())bySpot.top={e:"🎂",p:"top"};
+  return `<div class="hero${bounce?' bounce':''}" style="--hs:${size}px" aria-hidden="true">${Object.values(bySpot).map(it=>`<span class="it ${it.p}">${it.e}</span>`).join('')}<span class="main">${heroMain(w,lvl)}</span></div>`;
+}
+function unlocksAt(w,l){const W=WORLDS[w];const out=W.items.filter(i=>i.l===l).map(i=>i.e+" "+i.n);
+  if(W.stages)W.stages.filter(s=>s.l===l&&l>1).forEach(s=>out.unshift(s.e+" "+s.n));
+  if(w==="cube")CUBE_TIERS.filter(t=>t.lvl===l&&l>1).forEach(t=>out.unshift("⚒️ "+t.name));
+  return out}
+function applyWorld(){if(P.profile&&P.profile.world)document.documentElement.dataset.world=P.profile.world;else delete document.documentElement.dataset.world;if(DB&&typeof applyHoliday==="function")applyHoliday()}
+
+/* ---------- Progress (this device) ---------- */
+const KEY="zirkovi-testy-v1";
+let P={stars:0,best:{},stickers:[],days:[],log:{},misses:[],xp:0,sx:{},profile:null,cfg:{},lb:null,
+  hst:{},hseen:{},fseen:[],use:{},inbox:[],inSeen:"",sent:{},bdSeen:"",
+  mq:[],wl:{},ws:0,wk:"",warm:{},cg:{}};
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)P=Object.assign(P,v)}catch(e){}
+  if(!P.xp&&P.stars)P.xp=P.stars*10;
+  if(P.profile&&!P.profile.off)P.profile.off=[];
+  if(P.profile&&isTestName(P.profile))P.profile.test=true;
+  if(!P.cfg||!P.cfg.lb)P.cfg=Object.assign({},P.cfg,{lb:DEFAULT_LB})}
+// «Тест Тест» і подібні — це перевірки дорослих, а не учні: такі профілі автоматично стають тестовими
+const TEST_NAME=/^\s*(тест|test)\s*$/i;
+const LETTERS=["А","Б","В","Г","Д","Е","Є","Ж","З","И","І","К","Л","М"];
+const CITIES=["Київ","Харків","Одеса","Дніпро","Львів","Запоріжжя","Кривий Ріг","Миколаїв","Вінниця","Полтава","Чернігів","Черкаси","Хмельницький","Житомир","Суми","Рівне","Івано-Франківськ","Тернопіль","Кропивницький","Луцьк","Біла Церква","Кременчук","Ужгород","Чернівці","Херсон","Бровари","Ірпінь","Буча","Бориспіль","Кам'янське","Павлоград","Мукачево","Умань","Ковель","Дрогобич"];
+const isTestName=r=>!!r&&(TEST_NAME.test(r.first||"")||TEST_NAME.test(r.last||""));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+// ?date=MM-DD (or YYYY-MM-DD) pretends it is another day — for checking holidays in tests
+const DATE_OVERRIDE=(()=>{try{const q=new URLSearchParams(location.search).get("date");if(!q)return null;const m=q.match(/^(?:(\d{4})-)?(\d{2})-(\d{2})$/);if(!m)return null;const d=new Date();if(m[1])d.setFullYear(+m[1]);d.setMonth(+m[2]-1,+m[3]);return d}catch(e){return null}})();
+const nowD=()=>DATE_OVERRIDE?new Date(DATE_OVERRIDE):new Date();
+const today=()=>dkey(nowD());
+const md=d=>String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const bdText=bd=>bd?(+bd.slice(3))+" "+MONTHS[+bd.slice(0,2)-1]:"";
+function markDay(){const t=today();if(!P.days.includes(t)){P.days.push(t);P.days=P.days.slice(-120)}}
+function streak(){let n=0;const d=nowD();for(;;){const k=dkey(d);if(P.days.includes(k)){n++;d.setDate(d.getDate()-1)}else if(n===0&&k===today()){d.setDate(d.getDate()-1)}else break}return n}
+
+/* ---------- Helpers ---------- */
+const app=document.getElementById('app');
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const starStr=n=>"★".repeat(n)+"☆".repeat(3-n);
+const bestOf=(w,k)=>P.best[w+"/"+k]||0;
+// Тиждень = дата його понеділка (YYYY-MM-DD)
+function weekId(d){d=d?new Date(d):nowD();d.setDate(d.getDate()-(d.getDay()+6)%7);return dkey(d)}
+const qid=q=>(q._k||"")+"|"+q.q+"|"+(q.w||q.a||"");
+const CLASS_ST=["🤝","🎡","🛸","🐉","🌻","⛵","🎠","🏔️","🦩","🧩","🎪","🌟"];
+const classSticker=wk=>CLASS_ST[Math.round(new Date(wk).getTime()/6048e5)%CLASS_ST.length];
+const $=id=>document.getElementById(id);
+const AB=window.AndroidBridge||null;
+const PLATFORM=AB?"":(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1))?"iOS":"веб";
+const VSEND=APP_VERSION+(PLATFORM?" "+PLATFORM:"");
+function platLabel(v){v=String(v||"?");const m=v.match(/^([\d.]+)\s*(.*)$/);if(!m)return "v"+v;
+  return "v"+m[1]+(m[2]?" · "+(m[2]==="веб"?"🌐 веб":"🍏 iPhone/iPad"):vGt(m[1],"1.11")?" · 🤖 Android":"")}
+function say(text){text=String(text).replace(/[«»]/g,"");
+  try{if(AB&&AB.speak){AB.speak(text);return}}catch(e){}
+  try{const u=new SpeechSynthesisUtterance(text);u.lang="uk-UA";u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function openExternal(url){try{if(AB&&AB.open){AB.open(url);return}}catch(e){}window.open(url,"_blank")}
+function confetti(){const box=document.createElement('div');box.className='confetti';const cols=['var(--sun)','var(--bad)','var(--acc)','var(--good)','#A48CFF'];for(let i=0;i<40;i++){const p=document.createElement('i');p.style.left=Math.random()*100+'%';p.style.background=cols[i%5];p.style.animationDelay=Math.random()*.5+'s';box.appendChild(p)}document.body.appendChild(box);setTimeout(()=>box.remove(),2300)}
+function wiggle(el){el.classList.remove('wig');void el.offsetWidth;el.classList.add('wig')}
+const MONTH_GEN={"Вересень":"вересня","Жовтень":"жовтня","Листопад":"листопада","Грудень":"грудня","Січень":"січня","Лютий":"лютого","Березень":"березня","Квітень":"квітня","Травень":"травня"};
+const weekLabel=w=>`${w.week} тиждень ${MONTH_GEN[w.month]||w.month.toLowerCase()}`;
+function subjName(k){for(const w of DB.weeks){if(w.subjects[k])return w.subjects[k].name}return k}
+const normCls=s=>String(s||"").toUpperCase().replace(/[\s\-–—]/g,"").replace(/A/g,"А").replace(/B/g,"В");
+const fullName=p=>(p.first+" "+p.last).trim();
+const sn=(f,l)=>(String(f||"")+(l?" "+String(l).trim().charAt(0).toUpperCase()+".":"")).trim();   // «Богдан С.» — так ім'я бачать інші
+const normCity=s=>String(s||"").trim().replace(/^(м\.|місто|смт\.?|с\.)\s*/i,"").replace(/\s+/g," ").toLowerCase().replace(/(^|[\s\-])\S/g,x=>x.toUpperCase());
+const gradeOf=p=>Math.min(11,Math.max(1,parseInt(String((p&&p.cls)||"2"),10)||2));
+const roomOf=p=>p&&p.test?"TEST":normCity(p.city)+"|"+String(p.school||"").trim()+"|"+normCls(p.cls);   // клас = місто + школа + клас і літера
+const clsLabel=p=>normCls(p.cls)+(p.school?", школа №"+p.school:"")+(p.city?", "+normCity(p.city):"");
+async function getJSON(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||8000);try{const r=await fetch(url,{cache:"no-store",signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
+
+/* ---------- Navigation (Android back button calls ztBack) ---------- */
+let backFn=null,onHome=false;
+function screen(html,back){backFn=back||null;onHome=false;if(typeof homeFx==="function")homeFx(false);app.innerHTML=html;window.scrollTo(0,0)}
+window.ztBack=function(){const ov=document.querySelector('.modal,.hsplash');if(ov){ov.remove();return}if(backFn){backFn();return}if(AB&&AB.exit)AB.exit()};
+const topBar=(right)=>`<div class="top"><button class="back" id="bk">‹ Назад</button><span class="grow"></span>${right||`<span class="pill">★ ${P.stars}</span>`}</div>`;
+// Ігрове поле завжди вміщається на екран без прокручування (планшети, альбомна орієнтація)
+function fitGrids(){const gs=[...app.querySelectorAll('.agrid,.bsg')];if(!gs.length)return;
+  gs.forEach(g=>{if(g.dataset.mw==null)g.dataset.mw=g.style.maxWidth||"";g.style.maxWidth=g.dataset.mw});
+  const over=document.documentElement.scrollHeight-window.innerHeight;
+  if(over>0){const H=gs.reduce((a,g)=>a+g.offsetHeight,0),f=Math.max(.3,(H-over-8)/H);
+    gs.forEach(g=>{g.style.maxWidth=Math.max(120,Math.floor(g.offsetWidth*f))+"px"})}
+  gs.forEach(g=>{const cw=(g.querySelector('.acell,.bc')||{}).offsetWidth||0;g.style.setProperty('--cw',cw+'px')})}
+function fitChat(){const c=app.querySelector('.chatlog');if(!c)return;const atEnd=c.scrollHeight-c.scrollTop-c.clientHeight<40;
+  c.style.maxHeight="none";c.style.minHeight="0";c.style.height="100px";app.style.minHeight="0";const vh=(window.visualViewport?visualViewport.height:innerHeight);
+  const top=app.getBoundingClientRect().top+window.scrollY,bp=parseFloat(getComputedStyle(document.body).paddingBottom)||0,rest=top+app.offsetHeight+bp-100;app.style.minHeight="";c.style.height=Math.max(140,Math.floor(vh-rest-2))+"px";if(atEnd)c.scrollTop=c.scrollHeight}
+window.addEventListener('resize',()=>setTimeout(()=>{fitGrids();fitChat()},60));if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(fitChat,60));
+new MutationObserver(()=>{if(app.querySelector('.agrid,.bsg'))requestAnimationFrame(fitGrids);if(app.querySelector('.chatlog'))requestAnimationFrame(fitChat)}).observe(document.getElementById('app'),{childList:true});
+function wireBack(fn){const b=$('bk');if(b)b.onclick=fn}
+
+/* ---------- Data ---------- */
+let DB=null;
+// A week opens on its own Monday: w1 = the week of the month's first school day (or w.start "YYYY-MM-DD").
+function wkStart(w){if(w.start)return w.start;const y=+w.id.slice(0,4),m=+w.id.slice(5,7)-1,n=+w.id.split("-w")[1]||1;
+  const d=new Date(y,m,1);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);d.setDate(d.getDate()-(d.getDay()+6)%7+(n-1)*7);return dkey(d)}
+function prep(d){if(!d||!d.weeks)return d;const all=d.all||d.weeks,t=today();
+  return Object.assign({},d,{all,weeks:all.filter(w=>wkStart(w)<=t),future:all.filter(w=>wkStart(w)>t)})}
+function loadData(){
+  const g=P.profile?gradeOf(P.profile):0,ok=d=>d&&(!g||(d.grade||2)===g);   // дані лише свого класу
+  let best=ok(window.ZT_DATA)?window.ZT_DATA:null;
+  try{const c=JSON.parse(localStorage.getItem("zt-data")||"null");if(ok(c)&&(!best||c.updated>best.updated))best=c}catch(e){}
+  return best}
+// Після реєстрації або зміни класу — завантажити питання свого класу
+async function ensureGrade(){
+  const g=gradeOf(P.profile);if(DB&&(DB.grade||2)===g)return true;
+  try{const d=await getJSON(SITE+"data/grade"+g+".json?"+Date.now(),15000);try{localStorage.setItem("zt-data",JSON.stringify(d))}catch(e){}DB=prep(d);FACT=pickFact();return true}catch(e){return false}}
+
+/* ---------- Сповіщення про нові повідомлення в чаті (коли додаток відкритий) ---------- */
+let chatAudio=null;
+function chatDing(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;chatAudio=chatAudio||new C();const a=chatAudio,t=a.currentTime;
+  [[880,0],[1320,.12]].forEach(([f,d])=>{const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.18,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.35);o.connect(g);g.connect(a.destination);o.start(t+d);o.stop(t+d+.4)})}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}}
+function chatToast(list){
+  const old=document.querySelector('.ctoast');if(old)old.remove();
+  const m=list[list.length-1],more=list.length>1?`<span class="cmore">+${list.length-1}</span>`:"";
+  const el=document.createElement('button');el.className='ctoast';el.setAttribute('aria-live','polite');
+  el.innerHTML=`<span class="cf">${esc(m.face||"💬")}</span><span class="cb"><b>${esc(m.name)}</b><span>${esc(String(m.text).slice(0,70))}</span></span>${more}`;
+  el.onclick=()=>{el.remove();backFn=home;chat()};document.body.appendChild(el);chatDing();
+  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},6000)}
+async function chatWatch(){
+  if(!P.profile||!P.profile.world||document.visibilityState!=="visible"||$('chatlog'))return;
+  const onBefore=onlineNames().join();
+  try{await fetchChat()}catch(e){return}
+  if(onlineNames().join()!==onBefore&&onHome&&!document.querySelector('.modal,.hsplash,.ctoast'))home();
+  const me=P.profile.id,since=P.chatNoti||P.chatSeen||"";
+  const fresh=(P.chat||[]).filter(x=>x.id!==me&&x.t>since);
+  const last=(P.chat||[]).reduce((a,x)=>x.t>a?x.t:a,since);
+  if(!P.chatNoti){P.chatNoti=last;save();return}   // перший запуск — без сповіщень про старі повідомлення
+  P.chatNoti=last;save();
+  if(fresh.length&&!$('chatlog')){chatToast(fresh);if(onHome&&!document.querySelector('.modal,.hsplash'))home()}}
+setInterval(chatWatch,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(chatWatch,1500)});
+async function refreshRemote(){
+  try{const cfg=await getJSON(SITE+"config.json?"+Date.now(),6000);P.cfg=Object.assign({lb:DEFAULT_LB},cfg||{});if(!P.cfg.lb)P.cfg.lb=DEFAULT_LB;save()}catch(e){}
+  try{const d=await getJSON(SITE+"data/grade"+gradeOf(P.profile)+".json?"+Date.now(),12000);
+    if(d&&d.weeks&&(!DB||d.updated>DB.updated)){try{localStorage.setItem("zt-data",JSON.stringify(d))}catch(e){}DB=prep(d);if(onHome)home()}}catch(e){}
+  if(onHome)home();
+  await sync();
+  if(P.profile){try{await fetchBoard();await fetchChat()}catch(e){}if(onHome&&!document.querySelector('.modal,.hsplash')){if(!dupCheck())home()}}
+}
+
+/* ---------- Class leaderboard ---------- */
+function payload(){const p=P.profile;return {id:p.id,first:p.first,last:p.last,cls:p.test?"TEST":roomOf(p),world:p.world,face:heroFace(p.world,levelOf(P.xp)),lvl:levelOf(P.xp),xp:P.xp,stars:P.stars,
+  m:(P.sx.m||{}).xp||0,u:(P.sx.u||{}).xp||0,s:(P.sx.s||{}).xp||0,
+  mp:pct(P.log.m),up:pct(P.log.u),sp:pct(P.log.s),v:VSEND,bd:p.bd||"",ws:P.wk===weekId()?P.ws:0,wk:weekId(),bk:backup()}}
+// Резервна копія прогресу — зберігається на сервері, щоб відновити на новому пристрої
+const BK_KEYS=["stars","best","stickers","days","log","misses","xp","sx","hst","warm","cg","ws","wk","wl","att","gw","gold","learnDay"];
+function backup(){try{const o={v:1,world:P.profile.world,face:P.profile.face,off:P.profile.off||[]};
+  BK_KEYS.forEach(k=>o[k]=P[k]);o.misses=(P.misses||[]).slice(0,20);o.days=(P.days||[]).slice(-400);
+  const s=JSON.stringify(o);return s.length<45000?s:""}catch(e){return ""}}
+const pct=l=>l&&l.all?Math.round(l.ok/l.all*100):0;
+let syncing=false;
+async function sync(){
+  const url=P.cfg&&P.cfg.lb;if(!url||!P.profile||syncing)return;syncing=true;
+  try{await fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload())});P.synced=Date.now();save()}catch(e){}
+  syncing=false}
+async function fetchBoard(){const url=P.cfg&&P.cfg.lb;if(!url)throw new Error("nolb");
+  const d=await getJSON(url+"?cls="+encodeURIComponent(roomOf(P.profile))+"&inbox="+encodeURIComponent(P.profile.id),12000);
+  if(!d||!Array.isArray(d.players))throw new Error("bad");P.lb={at:Date.now(),players:d.players.filter(r=>r.id===P.profile.id||P.profile.test||!isTestName(r))};if(Array.isArray(d.msgs))P.inbox=d.msgs.slice(-60);save();return P.lb}
+
+/* ---------- Holidays and famous Ukrainians' birthdays ---------- */
+let PREVIEW=null;           // test account can preview any event
+const REDUCED=(()=>{try{return matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}})();
+function thirdThursday(y,m){const d=new Date(y,m-1,1);return 1+((4-d.getDay()+7)%7)+14}
+function eventsOn(d){const k=md(d);return (DB&&DB.holidays||[]).filter(h=>h.d?h.d.includes(k):h.rule==="thu3-05"&&d.getMonth()===4&&d.getDate()===thirdThursday(d.getFullYear(),5))}
+function todayEvents(){if(PREVIEW){const h=(DB.holidays||[]).find(x=>x.id===PREVIEW);return h?[h]:[]}
+  const l=eventsOn(nowD());return l.filter(h=>h.kind==="holiday").concat(l.filter(h=>h.kind!=="holiday"))}
+function mainEvent(){const l=todayEvents();return l[0]||null}
+function applyHoliday(){const ev=mainEvent(),r=document.documentElement.style;
+  if(ev&&ev.kind==="holiday"&&ev.theme){r.setProperty("--bg",ev.theme.bg);r.setProperty("--bg2",ev.theme.bg2)}else{r.removeProperty("--bg");r.removeProperty("--bg2")}}
+const FX={snow:{set:["❄","❅","✦","❆"],dir:"down",col:"#fff"},gifts:{set:["❄","🎁","⭐","❅","🍬"],dir:"down",col:"#fff"},
+  halloween:{set:["🎃","🦇","👻","🍂","🦇"],dir:"up"},hearts:{set:["💖","💕","💗","💌","💝"],dir:"up"},
+  letters:{set:["А","Б","Ґ","Ї","Є","Ж","Щ","Я","✍️","Ю"],dir:"up",col:"var(--acc)"},flowers:{set:["🌺","🌸","🌼","🌻","🌷"],dir:"down"},
+  school:{set:["📚","✏️","⭐","🍎","📐","🎒"],dir:"down"},pages:{set:["📖","✒️","⭐","📜"],dir:"up"},fireworks:{set:["✨","⭐"],dir:"down",bursts:true},
+  party:{set:["🎈","🎉","🎂","⭐","🎁"],dir:"up"}};
+let fxTimer=null;
+function fxLayer(type,box,count){
+  const f=FX[type];if(!f||REDUCED)return null;
+  const el=document.createElement('div');el.className="fx"+(f.dir==="up"?" up":"");
+  for(let i=0;i<count;i++){const p=document.createElement('i');p.textContent=f.set[i%f.set.length];
+    const big=/\p{Extended_Pictographic}/u.test(p.textContent);
+    p.style.cssText=`left:${Math.random()*100}%;font-size:${(big?18:14)+Math.random()*(big?16:18)}px;animation-duration:${7+Math.random()*7}s;animation-delay:${-Math.random()*12}s;--dx:${(Math.random()*30-15).toFixed(0)}vw;--rot:${Math.random()>.5?360:-200}deg;${f.col?`color:${f.col};font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.25);`:''}`;
+    el.appendChild(p)}
+  if(f.bursts){const cols=["#FFD166","#FF6F91","#7C9CFF","#45E0A0","#fff","#FF9A3C"];
+    const boom=()=>{if(!el.isConnected)return;const b=document.createElement('div');b.className="burst";b.style.left=(10+Math.random()*80)+"%";b.style.top=(8+Math.random()*45)+"%";
+      const c=cols[Math.floor(Math.random()*cols.length)],r=50+Math.random()*60;
+      for(let k=0;k<16;k++){const d=document.createElement('b');d.style.setProperty("--a",(k*22.5)+"deg");d.style.setProperty("--r",r+"px");d.style.background=c;b.appendChild(d)}
+      el.appendChild(b);setTimeout(()=>b.remove(),1300);setTimeout(boom,500+Math.random()*700)};
+    setTimeout(boom,200);setTimeout(boom,600)}
+  (box||document.body).appendChild(el);return el}
+function homeFx(on){const ev=on&&mainEvent();const t=on?(isMyBirthday()?"party":ev&&ev.kind==="holiday"?ev.fx:null):null;
+  const cur=document.querySelector("body>.fx");if(cur&&cur.dataset.t===t)return;if(cur)cur.remove();
+  if(t){const el=fxLayer(t,document.body,10);if(el){el.classList.add("soft");el.dataset.t=t}}}
+
+function eventSplash(ev,auto){
+  if(document.querySelector('.hsplash'))return;
+  P.hseen[ev.id]=today();save();
+  const isHol=ev.kind==="holiday";let fi=0;
+  const m=document.createElement('div');m.className="hsplash";
+  if(ev.theme){m.style.setProperty("--hbg",ev.theme.bg);m.style.setProperty("--hbg2",ev.theme.bg2)}
+  fxLayer(ev.fx,m,isHol?26:14);
+  const card=document.createElement('div');card.className="card";m.appendChild(card);
+  const got=P.hst[ev.id];
+  const draw=()=>{card.innerHTML=`<p class="t" style="font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">${isHol?"Сьогодні свято":"📚 День народження · "+esc(ev.cat||"")}</p>
+    <div class="big">${ev.e}</div>
+    <h1 style="font-size:calc(var(--title-size) - 2px)">${esc(isHol?ev.title:ev.name)}</h1>
+    <p class="s" style="font-weight:700">${esc(ev.greet)}</p>
+    ${isHol?heroHtml(110,true):''}
+    <div class="factc" id="fc">💡 ${esc(ev.facts[fi])}</div>
+    <div class="dots">${ev.facts.map((_,i)=>`<i class="${i===fi?'on':''}"></i>`).join('')}</div>
+    <div class="btns">
+      ${fi<ev.facts.length-1?`<button class="cta ghost" id="nf">Ще цікавий факт ›</button>`:''}
+      ${isHol&&ev.quiz?`<button class="cta" id="hq">🎮 Святковий тест${got?'':` — наліпка ${ev.sticker}`}</button>`:''}
+      <div class="grid2"><button class="cta ghost" id="rd">🔊 Слухати</button><button class="cta ghost" id="cl">${isHol?'Закрити':'Дякую!'}</button></div></div>`;
+    const q=s=>card.querySelector(s);
+    if(q('#nf'))q('#nf').onclick=()=>{fi++;draw()};
+    q('#rd').onclick=()=>say((fi===0?(isHol?ev.title:ev.name)+". "+ev.greet+" ":"")+ev.facts[fi]);
+    q('#cl').onclick=()=>{m.remove();if(onHome)home()};
+    if(q('#hq'))q('#hq').onclick=()=>{m.remove();holidayQuiz(ev)}};
+  draw();document.body.appendChild(m);if(isHol&&!REDUCED)confetti()}
+function holidayQuiz(ev){
+  const pool=ev.quiz.map(q=>Object.assign({_w:"свято",_k:"h"},q));
+  const go=()=>{startPool(pool,pool.length,"hol:"+ev.id,home,go);ctx.ev=ev};go()}
+
+/* ---------- Fact of the day: a new one on every launch, no repeats until all were shown ---------- */
+let FACT=null,factHidden=false;
+function pickFact(){const all=DB&&DB.facts||[];if(!all.length)return null;
+  let free=all.map((_,i)=>i).filter(i=>!P.fseen.includes(i));if(!free.length){P.fseen=[];free=all.map((_,i)=>i)}
+  const i=free[Math.floor(Math.random()*free.length)];P.fseen.push(i);save();return all[i]}
+
+/* ---------- Usage statistics (for the teacher-parent only; shown in his Google Sheet) ---------- */
+let lastAct=Date.now(),lastTick=Date.now(),hiddenAt=0;
+["pointerdown","keydown","touchstart"].forEach(e=>addEventListener(e,()=>{lastAct=Date.now()},{passive:true}));
+function useDay(){const t=dkey(new Date());const u=P.use[t]||(P.use[t]={n:0,s:0});const ks=Object.keys(P.use).sort();ks.slice(0,-14).forEach(k=>delete P.use[k]);return u}
+function countLaunch(){useDay().n++;save()}
+setInterval(()=>{const now=Date.now(),dt=now-lastTick;lastTick=now;
+  if(document.visibilityState!=="visible"||dt>40000||now-lastAct>180000)return;useDay().s+=Math.round(dt/1000);save()},15000);
+function sendUse(keep){const url=P.cfg&&P.cfg.lb;if(!url||!P.profile)return;
+  const ks=Object.keys(P.use).sort().slice(-3);if(!ks.length)return;
+  const body=JSON.stringify({t:"use",id:P.profile.id,first:P.profile.first,last:P.profile.last,cls:P.profile.test?"TEST":roomOf(P.profile),v:VSEND,days:ks.map(k=>({d:k,n:P.use[k].n,m:Math.round(P.use[k].s/60)}))});
+  try{fetch(url,{method:"POST",mode:"no-cors",keepalive:!!keep,headers:{"Content-Type":"text/plain;charset=utf-8"},body}).catch(()=>{})}catch(e){}}
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="hidden"){hiddenAt=Date.now();sendUse(true)}
+  else{if(hiddenAt&&Date.now()-hiddenAt>10*60000){countLaunch();FACT=pickFact();factHidden=false;if(onHome)home()}lastAct=lastTick=Date.now()}});
+setInterval(()=>sendUse(false),5*60000);
+
+/* ---------- Classmates: birthdays and ready-made greetings ---------- */
+const isMyBirthday=()=>!!(P.profile&&P.profile.bd&&P.profile.bd===md(nowD()));
+const classmates=()=>((P.lb&&P.lb.players)||[]).filter(r=>r.id!==(P.profile&&P.profile.id)&&r.first);
+function daysUntil(bd){const n=nowD();n.setHours(0,0,0,0);let d=new Date(n.getFullYear(),+bd.slice(0,2)-1,+bd.slice(3));if(d<n)d.setFullYear(d.getFullYear()+1);return Math.round((d-n)/864e5)}
+const newMsgs=()=>(P.inbox||[]).filter(x=>x.t>(P.inSeen||""));
+function bdPicker(onDone){
+  const b=P.profile.bd||"";const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div><div style="font-size:52px;line-height:1">🎂</div><h2>Коли твій день народження?</h2>
+    <p class="s">Однокласники побачать лише день і місяць.</p>
+    <div class="bdrow" style="width:100%"><select id="bdd" aria-label="День"><option value="">День</option>${Array.from({length:31},(_,i)=>`<option ${b&&+b.slice(3)===i+1?'selected':''}>${i+1}</option>`).join('')}</select>
+    <select id="bdm" aria-label="Місяць"><option value="">Місяць</option>${MONTHS_N.map((x,i)=>`<option value="${i+1}" ${b&&+b.slice(0,2)===i+1?'selected':''}>${x}</option>`).join('')}</select></div>
+    <p class="err" id="bde"></p>
+    <button class="cta" id="bdok">Зберегти</button>${b?`<button class="link" id="bdx">Прибрати дату</button>`:''}</div>`;
+  document.body.appendChild(m);
+  m.querySelector('#bdok').onclick=()=>{const d=+m.querySelector('#bdd').value,mo=+m.querySelector('#bdm').value;
+    const max=[31,29,31,30,31,30,31,31,30,31,30,31][mo-1];
+    if(!d||!mo||d>max){m.querySelector('#bde').textContent="Обери правильний день і місяць";return}
+    P.profile.bd=String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0");save();sync();m.remove();onDone&&onDone()};
+  if(b)m.querySelector('#bdx').onclick=()=>{P.profile.bd="";save();sync();m.remove();onDone&&onDone()}}
+function greetModal(to){
+  const m=document.createElement('div');m.className='modal';
+  const k0=today()+"|"+to.id;
+  m.innerHTML=`<div><div style="font-size:44px;line-height:1">${esc(to.face||"💌")}</div><h2>Привітати: ${esc(to.first)} ${esc(to.last||"")}</h2>
+    ${P.profile.test?`<p class="s">🧪 Тестовий акаунт не надсилає привітань дітям.</p>`:''}
+    <div class="greets">${GREETS.map((g,i)=>`<button data-g="${i}" ${P.profile.test||P.sent[k0+"|"+i]?'disabled style="opacity:.45"':''}>${esc(g)}${P.sent[k0+"|"+i]?' ✓':''}</button>`).join('')}</div>
+    <button class="cta ghost" id="gx">Закрити</button></div>`;
+  document.body.appendChild(m);
+  m.querySelector('#gx').onclick=()=>m.remove();
+  m.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const k=+b.dataset.g;sendGreet(to,k);P.sent[k0+"|"+k]=1;
+    Object.keys(P.sent).forEach(x=>{if(!x.startsWith(today()))delete P.sent[x]});save();
+    m.querySelector('div').innerHTML=`<div style="font-size:64px;line-height:1" class="bigstar">💌</div><h2>Надіслано!</h2><p class="s">${esc(to.first)} побачить твоє привітання в додатку.</p><button class="cta" id="gok">Добре</button>`;
+    m.querySelector('#gok').onclick=()=>m.remove();say("Надіслано!")})}
+function sendGreet(to,k){const url=P.cfg&&P.cfg.lb;if(!url||P.profile.test)return;
+  try{fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({t:"msg",from:P.profile.id,fromName:sn(P.profile.first,P.profile.last),to:to.id,cls:roomOf(P.profile),k})}).catch(()=>{})}catch(e){}}
+function birthdays(){
+  const render=(note)=>{
+    const list=classmates().filter(r=>/^\d{2}-\d{2}$/.test(r.bd||"")).map(r=>Object.assign({_d:daysUntil(r.bd)},r));
+    if(P.profile.bd&&!P.profile.test)list.push({id:P.profile.id,first:P.profile.first,last:P.profile.last,face:heroFace(P.profile.world,levelOf(P.xp)),bd:P.profile.bd,_d:daysUntil(P.profile.bd),me:true});
+    list.sort((a,b)=>a._d-b._d);
+    const groups=[];list.forEach(r=>{const g=r._d===0?"🎉 Сьогодні!":MONTHS_N[+r.bd.slice(0,2)-1];let x=groups.find(y=>y.n===g);if(!x){x={n:g,l:[]};groups.push(x)}x.l.push(r)});
+    screen(`${topBar('')}<div><h1>🎂 Дні народження</h1><p class="s">Календар класу ${esc(clsLabel(P.profile))}</p></div>
+    <button class="row" id="mybd"><span class="ic">🎂</span><span class="grow"><span class="t">${P.profile.bd?"Мій день народження: "+bdText(P.profile.bd):"Додай свій день народження"}</span><span class="topics">${P.profile.bd?"Натисни, щоб змінити":"Однокласники зможуть тебе привітати"}</span></span><span aria-hidden="true">›</span></button>
+    ${note?`<p class="s">${note}</p>`:''}
+    ${groups.length?groups.map(g=>`<h3>${g.n}</h3><div class="lb">`+g.l.map(r=>`<div class="lbr${r.me?' me':''}"><span class="f">${esc(r.face||"⭐")}${onDot(r.id)}</span><span class="grow"><span class="t" style="display:block;line-height:1.25">${esc(r.me?fullName(r):sn(r.first,r.last))}${r.me?" (це ти)":""}</span><span class="s">${bdText(r.bd)}${r._d===0?" · сьогодні! 🎉":r._d===1?" · завтра":` · через ${r._d} дн.`}</span></span>${r.me?'':`<button class="mini" data-to="${esc(r.id)}">💌</button>`}</div>`).join('')+`</div>`).join(''):'<p class="s">Поки ніхто з класу не додав свій день народження. Будь першим!</p>'}`,home);
+    wireBack(home);
+    $('mybd').onclick=()=>bdPicker(()=>render(""));
+    app.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>greetModal(classmates().find(r=>r.id===b.dataset.to)));
+  };
+  render(P.lb?"":"Завантажую…");
+  fetchBoard().then(()=>{if(backFn===home&&$('mybd'))render("")}).catch(()=>{if(backFn===home&&$('mybd'))render("Немає інтернету — показую збережене.")});
+}
+function inbox(){
+  const seen=P.inSeen||"";P.inSeen=new Date().toISOString();save();
+  const list=(P.inbox||[]).slice().sort((a,b)=>a.t<b.t?1:-1);
+  screen(`${topBar('')}<div><h1>💌 Мої привітання</h1><p class="s">Що тобі надіслали однокласники</p></div>
+  <div class="lb">${list.length?list.map(x=>{const pl=classmates().find(r=>r.id===x.from);const d=new Date(x.t);
+    return `<div class="inb${x.t>seen?' new':''}"><span style="font-size:28px">${esc((pl&&pl.face)||"🙂")}</span><span class="grow"><span class="t" style="display:block">${esc(GREETS[x.k]||"💌")}</span><span class="s">від ${esc(x.name)} · ${d.getDate()} ${MONTHS[d.getMonth()]}</span></span><button class="mini" data-from="${esc(x.from)}">Відповісти</button></div>`}).join(''):'<p class="s">Поки привітань немає. Привітай когось першим — у рейтингу чи в календарі днів народження!</p>'}</div>`,home);
+  wireBack(home);
+  app.querySelectorAll('[data-from]').forEach(b=>b.onclick=()=>{const x=list.find(y=>y.from===b.dataset.from);const pl=classmates().find(r=>r.id===x.from)||{id:x.from,first:x.name,last:""};greetModal(pl)});
+}
+
+/* ---------- Class chat (moderated on the server; the teacher-parent can hide or switch it off in his sheet) ---------- */
+const CHAT_BAD=/(^|[^а-яіїєґёa-z])(за|на|по|від|от|у|в|при|роз|рас|з|с|ви|вы|до|пере|не|под|під|об|о)?(ху[йяеюїё]|п[иі]зд|бля(?![шх])|[еєё]б(а|ат|ан|ну|л|у)|[йи]об|сук[аиуое](?![пн])|сучк|муда|мудил|п[иі]д[оа]р|г[ао]ндон|залуп|шлюх|д[еи]б[іи]л|[іи]д[іи]от|лох(?!ин)|урод(?!ж)|вирод|срак|сран|жоп|дурн|дурен|дурак|дура\b|туп(ий|а\b|ак|орил|иц)|кретин|придур|г[іо]вн)/i;
+const CHAT_CONTACT=/(\d[\d\s\-().]{6,}\d|https?:|www\.|\.(com|ua|ru|net|org|me)\b|t\.me|@\w|viber|telegram|телеграм|вайбер|інстаграм|instagram|tiktok|тікток)/i;
+const CHAT_WHY={bad:"Так писати не можна 🙅 Спробуй іншими словами.",contact:"Номери телефонів, посилання й соцмережі в чаті не можна — це для твоєї безпеки 🔒",fast:"Не так швидко 🙂 Зачекай кілька секунд.",limit:"На сьогодні досить повідомлень. Побачимось завтра! 👋",night:"Чат працює з 7:00 до 21:00. Час відпочивати 🌙",off:"Чат зараз вимкнено.",net:"Немає інтернету — повідомлення не надіслано."};
+const CHAT_EMO=["👍","😂","🔥","⭐","🎉","❤️","😮","🏆"];
+const chatRoom=()=>roomOf(P.profile);
+let ONLINE=[],ONLINE_AT=0;
+const isOn=id=>Date.now()-ONLINE_AT<90000&&ONLINE.includes(id);
+const onDot=id=>isOn(id)?`<i class="ondot" title="зараз у додатку"></i>`:"";
+function onlineNames(){const L=(P.lb&&P.lb.players)||[];return ONLINE.filter(isOn).map(id=>L.find(r=>r.id===id)).filter(r=>r&&!isTestName(r)).map(r=>r.first)}
+const newChat=()=>(P.chat||[]).filter(x=>x.t>(P.chatSeen||"")&&x.id!==P.profile.id).length;
+async function fetchChat(){const url=P.cfg&&P.cfg.lb;if(!url)throw new Error("nolb");
+  const d=await getJSON(url+"?cls=__none__&chat="+encodeURIComponent(chatRoom())+"&me="+encodeURIComponent(P.profile.id)+(P.profile.test?"&test=1":""),12000);
+  if(Array.isArray(d&&d.online)){ONLINE=d.online;ONLINE_AT=Date.now()}
+  if(!d||!Array.isArray(d.chat))throw new Error("bad");P.chat=d.chat;P.chatOn=d.chatOn!==false;P.chatHour=d.chatHour!==false;save();return d}
+function chat(){
+  let timer=null,lastDraw="";
+  const alive=()=>backFn===home&&$('chatlog');
+  const draw=(note)=>{
+    const msgs=P.chat||[];const sig=JSON.stringify(msgs.map(m=>m.mid))+note+P.chatOn+P.chatHour+onlineNames().join();
+    if(alive()&&sig===lastDraw)return;lastDraw=sig;
+    const keep=alive()?$('ct').value:"";
+    let prevDay="";
+    screen(`${topBar('')}<div><h1>💬 Чат класу ${esc(chatRoom())}</h1>${onlineNames().length?`<p class="s onl"><i class="ondot"></i> Зараз у додатку: ${esc(onlineNames().join(", "))}</p>`:""}<p class="s">Пиши ввічливо. Чат працює з 7:00 до 21:00.${P.profile.test?" 🧪 Твої повідомлення бачиш лише ти.":""}</p></div>
+    <div class="chatlog" id="chatlog">${msgs.length?msgs.map(m=>{const d=new Date(m.t),day=d.getDate()+" "+MONTHS[d.getMonth()];const me=m.id===P.profile.id;
+      const sep=day!==prevDay?`<div class="cday">${day}</div>`:"";prevDay=day;
+      return sep+`<div class="msg${me?' me':''}${m.cls==="TEST"?' tst':''}">${me?'':`<span class="mf">${esc(m.face||"🙂")}</span>`}<div class="mb">${me?'':`<span class="mn">${esc(m.name)}</span>`}<span class="mt">${esc(m.text)}</span><span class="mm">${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}${me||m.cls==="TEST"?'':` · <button class="rep" data-rep="${esc(m.mid)}">⚠️ Поскаржитись</button>`}</span></div></div>`}).join(''):'<p class="s" style="text-align:center;padding:20px 0">Тут поки тихо. Привітайся з класом! 👋</p>'}</div>
+    ${note?`<p class="err" id="cn">${esc(note)}</p>`:'<p class="err" id="cn"></p>'}
+    ${P.chatOn===false?`<div class="reward">Чат зараз вимкнено.</div>`:`<div class="emo">${CHAT_EMO.map(e=>`<button data-e="${e}">${e}</button>`).join('')}</div>
+    <div class="cin"><input id="ct" maxlength="200" placeholder="${P.chatHour===false?"Чат відпочиває до 7:00 🌙":"Напиши повідомлення…"}" value="${esc(keep)}" autocomplete="off"><button class="cta" id="cs" style="width:auto;padding:12px 16px" aria-label="Надіслати">➤</button></div>`}`,home);
+    wireBack(home);
+    const log=$('chatlog');log.scrollTop=log.scrollHeight;
+    P.chatSeen=new Date().toISOString();P.chatNoti=(P.chat||[]).reduce((a,x)=>x.t>a?x.t:a,P.chatNoti||"");save();
+    app.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>report(b.dataset.rep,b));
+    if(!$('ct'))return;
+    app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{$('ct').value+=b.dataset.e;$('ct').focus()});
+    $('cs').onclick=send;$('ct').onkeydown=e=>{if(e.key==="Enter")send()};
+  };
+  const send=async()=>{const t=$('ct').value.replace(/\s+/g," ").trim();if(!t)return;
+    const msg=w=>{$('cn').textContent=CHAT_WHY[w]||"Не вийшло надіслати, спробуй ще раз."};
+    if(CHAT_BAD.test(t))return msg("bad");if(CHAT_CONTACT.test(t))return msg("contact");
+    $('cs').disabled=true;
+    try{const p=P.profile;const q=new URLSearchParams({t:"chat",id:p.id,cls:p.test?"TEST":chatRoom(),name:sn(p.first,p.last),face:heroFace(p.world,levelOf(P.xp)),text:t});
+      const r=await getJSON(P.cfg.lb+"?"+q.toString(),12000);
+      if(r&&r.ok){$('ct').value="";await fetchChat().catch(()=>{});lastDraw="";draw("")}else{msg(r&&r.why);$('cs').disabled=false}}
+    catch(e){msg("net");$('cs').disabled=false}};
+  const report=(mid,b)=>{
+    const m=document.createElement('div');m.className='modal';
+    m.innerHTML=`<div><div style="font-size:44px;line-height:1">⚠️</div><h2>Поскаржитись на повідомлення?</h2><p class="s">Якщо хтось пише образливе чи неприємне — скажи про це й дорослим.</p><button class="cta" id="ry" style="background:var(--bad)">Так, поскаржитись</button><button class="cta ghost" id="rn">Ні</button></div>`;
+    document.body.appendChild(m);m.querySelector('#rn').onclick=()=>m.remove();
+    m.querySelector('#ry').onclick=()=>{getJSON(P.cfg.lb+"?t=report&msgId="+encodeURIComponent(mid),12000).catch(()=>{});
+      m.querySelector('div').innerHTML=`<h2>Дякуємо!</h2><p class="s">Скаргу надіслано.</p><button class="cta" id="rk">Добре</button>`;m.querySelector('#rk').onclick=()=>m.remove();b.remove()}};
+  draw(P.chat?"":"Завантажую…");
+  const pull=()=>fetchChat().then(()=>{if(alive())draw($('cn')?$('cn').textContent:"")}).catch(()=>{if(alive()&&!P.chat)draw(CHAT_WHY.net)});
+  pull();timer=setInterval(()=>{if(!alive()){clearInterval(timer);return}if(document.visibilityState==="visible")pull()},8000);
+}
+
+/* ---------- Screens ---------- */
+function setup(step){
+  const p=P.profile||{first:"",last:"",cls:"",city:"",school:""};
+  const pc=String(p.cls||"").match(/^(\d{1,2})\s*[-–]?\s*(\S?)/)||[];
+  if(step!=="world"){
+    delete document.documentElement.dataset.world;
+    screen(`<div style="text-align:center;font-size:56px;line-height:1">⭐</div>
+    <h1 style="text-align:center">Привіт! Давай знайомитись</h1>
+    <p class="s" style="text-align:center">Однокласники побачать тебе в рейтингу як «Ім'я П.» — лише першу букву прізвища.</p>
+    <p class="s" style="text-align:center;font-size:12px;opacity:.75">Зіркові тести · автор додатку BSA</p>
+    <label class="field">Ім'я<input id="fn" autocomplete="given-name" maxlength="20" value="${esc(p.first)}" placeholder="Наприклад, Максим"></label>
+    <label class="field">Прізвище<input id="ln" autocomplete="family-name" maxlength="24" value="${esc(p.last)}" placeholder="Наприклад, Коваленко"></label>
+    <label class="field">Місто або село<input id="ct" list="cities" autocomplete="address-level2" maxlength="40" value="${esc(p.city||"")}" placeholder="Наприклад, Київ"></label>
+    <datalist id="cities">${CITIES.map(c=>`<option value="${c}">`).join("")}</datalist>
+    <label class="field">Номер школи<input id="sc" inputmode="numeric" maxlength="4" value="${esc(p.school||"")}" placeholder="Наприклад, 123"></label>
+    <div class="field">Клас<div class="bdrow"><select id="cn" aria-label="Клас"><option value="">Клас</option>${Array.from({length:11},(_,i)=>`<option ${+pc[1]===i+1?"selected":""}>${i+1}</option>`).join("")}</select>
+      <select id="cb" aria-label="Літера"><option value="">Літера</option>${LETTERS.map(x=>`<option ${pc[2]&&pc[2].toUpperCase()===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+    <div class="field">День народження <span class="s" style="font-weight:600">(можна не вказувати — тоді однокласники не зможуть привітати)</span>
+      <div class="bdrow"><select id="bdd" aria-label="День"><option value="">День</option>${Array.from({length:31},(_,i)=>`<option ${p.bd&&+p.bd.slice(3)===i+1?'selected':''}>${i+1}</option>`).join('')}</select>
+      <select id="bdm" aria-label="Місяць"><option value="">Місяць</option>${MONTHS_N.map((x,i)=>`<option value="${i+1}" ${p.bd&&+p.bd.slice(0,2)===i+1?'selected':''}>${x}</option>`).join('')}</select></div></div>
+    <p class="err" id="er"></p>
+    <button class="cta" id="go" style="margin-top:auto">Далі ›</button>`,P.profile?heroScreen:null);
+    $('go').onclick=()=>{
+      const f=$('fn').value.trim().replace(/\s+/g," "),l=$('ln').value.trim().replace(/\s+/g," "),city=normCity($('ct').value),school=$('sc').value.trim().replace(/^№\s*/,""),c=$('cn').value&&$('cb').value?$('cn').value+"-"+$('cb').value:"";
+      const okName=s=>/^[\p{L}'’ʼ\- ]{2,24}$/u.test(s);
+      if(!okName(f)){$('er').textContent="Напиши своє ім'я (лише букви)";return}
+      if(!okName(l)){$('er').textContent="Напиши своє прізвище (лише букви)";return}
+      const isTest=/^(тест|test)$/i.test(city)||TEST_NAME.test(f)||TEST_NAME.test(l);
+      if(!isTest&&!/^[\p{L}'’ʼ\- ]{2,40}$/u.test(city)){$('er').textContent="Напиши своє місто або село";return}
+      if(!isTest&&!/^\d{1,4}[\p{L}]?$/u.test(school)){$('er').textContent="Напиши номер школи, наприклад 123";return}
+      if(!isTest&&!c){$('er').textContent="Обери клас і літеру, наприклад 2 і А";return}
+      const bdD=+$('bdd').value,bdM=+$('bdm').value;
+      if((bdD||bdM)&&(!bdD||!bdM||bdD>[31,29,31,30,31,30,31,31,30,31,30,31][bdM-1])){$('er').textContent="Обери і день, і місяць народження (або залиш обидва порожніми)";return}
+      const bd=bdD?String(bdM).padStart(2,"0")+"-"+String(bdD).padStart(2,"0"):"";
+      const cap=s=>s.split(/([\- ])/).map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join("");
+      P.profile=Object.assign(P.profile||{id:(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)),world:null,face:"🐱",off:[]},{first:cap(f),last:cap(l),bd,city,school,cls:c||(P.profile&&P.profile.cls)||"2-А",test:isTest});
+      const fresh=!P.profile.world&&!P.xp&&!isTest;
+      save();
+      $('go').disabled=true;$('go').textContent="Зачекай…";
+      ensureGrade().then(ok=>{if(!ok){$('go').disabled=false;$('go').textContent="Далі ›";$('er').textContent="Не вдалося завантажити питання. Перевір інтернет і спробуй ще раз.";return}
+      if(fresh){findOld().then(o=>o?restoreOffer(o):afterProfile());return}
+      P.profile.world?(applyWorld(),sync(),heroScreen()):afterProfile()})};
+    return}
+  worldPicker(true);
+}
+// 1–4 класи обирають світ і героя; 5–11 — одразу на головну, без дитячих сценаріїв
+function afterProfile(){if(isTeen()){P.profile.world=P.profile.world||"teen";save();applyWorld();sync();home();return}setup("world")}
+const isTeen=()=>!!(DB&&DB.mode==="teen")||(P.profile&&gradeOf(P.profile)>=5);
+// Новий пристрій: шукаємо в рейтингу класу дитину з тим самим ім'ям і прізвищем
+async function findOld(){
+  try{const url=P.cfg&&P.cfg.lb;if(!url)return null;const p=P.profile,low=x=>String(x||"").trim().toLowerCase();
+    const d=await getJSON(url+"?cls="+encodeURIComponent(roomOf(p)),8000);
+    const m=(d&&d.players||[]).filter(r=>r.id!==p.id&&low(r.first)===low(p.first)&&low(r.last)===low(p.last)&&(+r.xp>0||+r.stars>0));
+    m.sort((a,b)=>(+b.xp)-(+a.xp));return m[0]||null}catch(e){return null}}
+// Дубль профілю: дитина зайшла з нового профілю, а в класі є її ж профіль з більшим прогресом — пропонуємо повернути
+function dupCheck(){
+  if(!P.profile||P.profile.test||!P.lb||!P.lb.players||P.dupAsk===today())return false;
+  const p=P.profile,low=x=>String(x||"").trim().toLowerCase();
+  const m=P.lb.players.filter(r=>r.id!==p.id&&r.id!==P.dupNo&&String(r.cls)===roomOf(p)&&low(r.first)===low(p.first)&&low(r.last)===low(p.last)&&(+r.xp||0)>Math.max(30,(P.xp||0)*2)).sort((a,b)=>(+b.xp)-(+a.xp))[0];
+  if(!m)return false;P.dupAsk=today();save();restoreOffer(m,true);return true}
+function restoreOffer(o,fromHome){
+  screen(`<div style="text-align:center;font-size:56px;line-height:1">${esc(o.face||"⭐")}</div>
+    <h1 style="text-align:center">Ми тебе знайшли!</h1>
+    <p class="s" style="text-align:center">У рейтингу класу вже є ${esc(o.first)} ${esc(o.last)}: ★ ${+o.stars||0} зірок, рівень ${+o.lvl||1}.</p>
+    <p class="s" style="text-align:center">Якщо це ти — повернемо твої зірки, наліпки й пройдені тести.</p>
+    <p class="err" id="er"></p>
+    <button class="cta" id="yes" style="margin-top:auto">Так, це я — відновити</button>
+    <button class="cta ghost" id="no">${fromHome?"Ні, це не я":"Ні, почати заново"}</button>`,fromHome?home:()=>setup("name"));
+  wireBack(fromHome?home:()=>setup("name"));
+  $('no').onclick=fromHome?()=>{P.dupNo=o.id;save();home()}:()=>setup("world");
+  $('yes').onclick=async()=>{const b=$('yes');b.disabled=true;b.textContent="Відновлюю…";
+    try{const p=P.profile,url=P.cfg.lb;
+      const r=await getJSON(url+"?t=restore&id="+encodeURIComponent(o.id)+"&first="+encodeURIComponent(o.first)+"&last="+encodeURIComponent(o.last),12000);
+      if(!r||!r.ok)throw 0;
+      let bk=null;try{bk=r.bk?JSON.parse(r.bk):null}catch(e){}
+      p.id=o.id;p.first=o.first;p.last=o.last;
+      if(bk){BK_KEYS.forEach(k=>{if(bk[k]!=null)P[k]=bk[k]});p.world=bk.world||o.world||null;p.face=bk.face||p.face;p.off=bk.off||[]}
+      else{P.xp=+o.xp||0;P.stars=+o.stars||0;P.sx={m:{xp:+o.m||0},u:{xp:+o.u||0},s:{xp:+o.s||0}};p.world=o.world||null}
+      if(!p.bd&&o.bd)p.bd=String(o.bd);
+      save();
+      if(!p.world){setup("world");return}
+      applyWorld();sync();if(fromHome){P.lb=null;confetti();home()}else heroScreen()}
+    catch(e){b.disabled=false;b.textContent="Так, це я — відновити";$('er').textContent="Не вдалося відновити. Перевір інтернет і спробуй ще раз."}};
+}
+function worldPicker(first){
+  let sel=P.profile.world||null;
+  const draw=()=>{screen(`${first?'':topBar('')}
+    <h1>${first?"Обери свій світ":"Змінити світ"}</h1>
+    <p class="s">Правильні відповіді прокачують героя. Змінити світ можна будь-коли, рівень збережеться.</p>
+    <div class="worlds">${Object.entries(WORLDS).filter(([k])=>k!=="teen").map(([k,w])=>`<button class="world${sel===k?' sel':''}" data-w="${k}" style="background:${w.bg};color:${k==='space'?'#fff':'#1C2B4A'}"><span class="we">${w.e}</span><span class="grow"><span class="t" style="display:block">${w.name}</span><span style="font-size:14px;font-weight:700;opacity:.85">${w.tag}</span></span></button>`).join('')}</div>
+    ${sel==="pets"?`<h3>Хто твій улюбленець?</h3><div class="faces">${WORLDS.pets.faces.map(f=>`<button data-f="${f}" class="${P.profile.face===f?'sel':''}">${f}</button>`).join('')}</div>`:''}
+    <button class="cta" id="go" ${sel?'':'disabled'} style="margin-top:auto">${first?"Почати пригоду!":"Готово"}</button>`,first?()=>setup("name"):heroScreen);
+    wireBack(heroScreen);
+    app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{sel=b.dataset.w;draw();if(sel==="pets")setTimeout(()=>app.querySelector('.faces')&&app.querySelector('.faces').scrollIntoView({behavior:"smooth",block:"center"}),50)});
+    app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{P.profile.face=b.dataset.f;save();draw()});
+    $('go').onclick=()=>{if(!sel)return;P.profile.world=sel;save();applyWorld();sync();first?heroScreen(true):heroScreen()};
+  };draw();
+}
+
+function home(){
+  if(!P.profile||!P.profile.world)return setup();
+  if(isTeen())return teenHome();
+  applyWorld();if(!FACT&&!factHidden)FACT=pickFact();DB=prep(DB);
+  const st=streak();const days=["Пн","Вт","Ср","Чт","Пт","Сб","Нд"];
+  const dnow=nowD();const dow=(dnow.getDay()+6)%7;
+  const weekDays=days.map((d,i)=>{const x=new Date(dnow);x.setDate(dnow.getDate()-dow+i);return `<span class="${P.days.includes(dkey(x))?'on':''}">${d}</span>`}).join('');
+  const months=[];DB.weeks.forEach(w=>{let m=months.find(x=>x.name===w.month);if(!m){m={name:w.month,weeks:[]};months.push(m)}m.weeks.push(w)});
+  const lvl=levelOf(P.xp),cur=xpFor(lvl),nxt=xpFor(lvl+1);
+  const upd=P.cfg&&P.cfg.apk&&AB&&P.cfg.apk.version&&vGt(P.cfg.apk.version,shellVer());
+  screen(`
+  ${upd?`<div class="banner">🎁 Є нова версія додатка<button id="upd">Оновити</button></div>`:''}
+  ${isMyBirthday()?`<div class="hol" style="background:linear-gradient(120deg,var(--sun),var(--acc-soft))"><span class="ic">🎉</span><span class="grow"><span class="t">З днем народження, ${esc(P.profile.first)}!</span><span class="topics">Бажаємо радості, друзів і багато зірочок ⭐</span></span></div>`:''}
+  ${todayEvents().map((ev,i)=>`<button class="hol" data-ev="${i}"><span class="ic">${ev.e}</span><span class="grow"><span class="t">${esc(ev.kind==="holiday"?ev.name:"День народження: "+ev.name)}</span><span class="topics">${ev.kind==="holiday"?(ev.quiz&&!P.hst[ev.id]?`Святковий тест — особлива наліпка ${ev.sticker} лише сьогодні!`:"Цікаві факти про свято"):esc(ev.cat)+" · цікаві факти"}</span></span><span aria-hidden="true">›</span></button>`).join('')}
+  ${classmates().filter(r=>r.bd===md(nowD())).map(r=>`<div class="hol"><span class="ic">🎂</span><span class="grow"><span class="t">Сьогодні день народження: ${esc(sn(r.first,r.last))}!</span><span class="topics">Привітай однокласника</span></span><button class="mini" data-bdg="${esc(r.id)}">💌 Привітати</button></div>`).join('')}
+  ${FACT&&!factHidden?`<div class="fact"><span class="fe">${esc(FACT[0])}</span><span class="grow"><span class="t">Цікавий факт</span>${esc(FACT[1])}</span><button id="fsp" aria-label="Прочитати факт">🔊</button><button id="fx" aria-label="Сховати факт">✕</button></div>`:''}
+  <button class="row" id="hero" style="padding:10px">${heroHtml(84)}<span class="grow"><span class="t" style="display:block">${esc(fullName(P.profile))}</span>
+    <span class="lvl">Рівень ${lvl}</span><span class="s"> · ${esc(WORLDS[P.profile.world].name)}</span>
+    <span class="xpbar" style="display:block;margin-top:6px"><i style="width:${Math.min(100,Math.round((P.xp-cur)/(nxt-cur)*100))}%"></i></span></span></button>
+  <div class="top"><span class="grow t">${st>1?`Серія: ${st} дні поспіль 🔥`:"Займайся щодня — росте серія 🔥"}</span><span class="pill">★ ${P.stars}</span></div>
+  <div class="streak" aria-label="Дні занять цього тижня">${weekDays}</div>
+  <button class="row" id="lbd"><span class="ic" style="background:var(--sun);color:var(--sun-ink)">🏆</span><span class="grow"><span class="t">Рейтинг класу ${esc(normCls(P.profile.cls))}${P.profile.test?' · 🧪 тест':''}</span><span class="topics">Хто найкращий у класі і в кожному предметі</span></span><span aria-hidden="true">›</span></button>
+  <div class="grid3">
+    <button class="row" id="cht" style="flex-direction:column;gap:4px;padding:10px 4px;text-align:center"><span style="font-size:28px">💬</span><span class="t" style="font-size:14px">Чат${newChat()?` <span class="lvl">${newChat()}</span>`:''}</span>${onlineNames().length?`<span class="s" style="font-size:12px"><i class="ondot" style="position:static;display:inline-block"></i> ${onlineNames().length} в додатку</span>`:""}</button>
+    <button class="row" id="inb" style="flex-direction:column;gap:4px;padding:10px 4px;text-align:center"><span style="font-size:28px">💌</span><span class="t" style="font-size:14px">Привітання${newMsgs().length?` <span class="lvl">${newMsgs().length}</span>`:''}</span></button>
+    <button class="row" id="bdy" style="flex-direction:column;gap:4px;padding:10px 4px;text-align:center"><span style="font-size:28px">🎂</span><span class="t" style="font-size:14px">Дні народж.</span></button>
+  </div>
+  ${goalHtml()}
+  ${warmRow()}
+  ${attRow()}
+  ${gamesRow()}
+  ${P.mq.length?`<button class="row" id="fix"><span class="ic" style="background:var(--bad-soft);color:var(--bad)">🔁</span><span class="grow"><span class="t">Робота над помилками</span><span class="topics">${P.mq.length} ${plural(P.mq.length,"питання","питання","питань")} · відповідай правильно двічі — і питання зникне</span></span><span aria-hidden="true">›</span></button>`:''}
+  <div class="list2">${(DB.future||[]).slice(0,1).map(w=>{const d=wkStart(w);return `<div class="row" style="cursor:default;opacity:.7"><span class="ic">🔒</span><span class="grow"><span class="t">${weekLabel(w)}</span><span class="topics">Відкриється ${d===dkey(new Date(nowD().getTime()+864e5))?"завтра":"в понеділок"}, ${d.slice(8)}.${d.slice(5,7)}</span></span></div>`}).join('')}${months.slice().reverse().map(m=>`<h3>${esc(m.name)}</h3>`+m.weeks.slice().reverse().map(w=>{
+    const sum=Object.keys(w.subjects).reduce((a,k)=>a+bestOf(w.id,k),0),max=Object.keys(w.subjects).length*3,done=sum===max;
+    return `<button class="row" data-w="${w.id}"><span class="ic" ${done?'style="background:var(--good-soft);color:var(--good)"':''}>${done?'✓':w.week}</span><span class="grow"><span class="t">${weekLabel(w)}</span></span><span class="stars">${sum}/${max} ★</span></button>`}).join('')).join('')}
+  <h3>Великі перевірки</h3>
+  ${(DB.terms||[]).map(t=>`<button class="row" data-term="${t.id}"><span class="ic" style="background:var(--bad-soft);color:var(--bad)">🎯</span><span class="grow"><span class="t">Контрольна: ${esc(t.name)}</span><span class="topics">Питання з усіх тижнів чверті</span></span><span aria-hidden="true">›</span></button>`).join('')}
+  <button class="row" id="tps"><span class="ic" style="background:var(--sun);color:var(--sun-ink)">🧩</span><span class="grow"><span class="t">Теми: повторити й перевірити</span><span class="topics">Коротке правило + тест на одну тему</span></span><span aria-hidden="true">›</span></button>
+  <button class="row" id="col"><span class="ic">🎁</span><span class="grow"><span class="t">Моя колекція наліпок</span><span class="topics">${albumNow()?`${albumNow().e} ${esc(albumNow().n)}: ${albumNow().l.filter(x=>P.stickers.includes(x)).length} з ${albumNow().l.length}`:"Усі альбоми зібрано! 🏆"}${(P.gold||[]).length?` · золотих ${P.gold.length}`:""}</span></span><span aria-hidden="true">›</span></button></div>
+  <div class="foot"><button class="link" id="par">Для батьків</button><span class="s" style="font-size:12px;align-self:center;opacity:.7">автор: BSA</span></div>`,null);
+  onHome=true;homeFx(true);
+  if(upd)$('upd').onclick=()=>openExternal(P.cfg.apk.url);
+  if(CODE_READY)setTimeout(applyUpdate,1500);
+  const evs=todayEvents();
+  app.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>eventSplash(evs[+b.dataset.ev]));
+  app.querySelectorAll('[data-bdg]').forEach(b=>b.onclick=()=>greetModal(classmates().find(r=>r.id===b.dataset.bdg)));
+  if($('fx'))$('fx').onclick=()=>{factHidden=true;$('fx').closest('.fact').remove()};
+  if($('fsp'))$('fsp').onclick=()=>say(FACT[1]);
+  $('cht').onclick=chat;$('inb').onclick=inbox;$('bdy').onclick=birthdays;
+  if(isMyBirthday()&&P.bdSeen!==today()){P.bdSeen=today();save();if(!REDUCED)confetti();say("З днем народження, "+P.profile.first+"!")}
+  else if(evs[0]&&P.hseen[evs[0].id]!==today()&&!document.querySelector('.modal'))setTimeout(()=>{if(onHome)eventSplash(evs[0],true)},500);
+  app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>subjects(DB.weeks.find(w=>w.id===b.dataset.w)));
+  $('hero').onclick=()=>heroScreen();
+  $('lbd').onclick=()=>board("all");
+  $('col').onclick=collection;$('par').onclick=parents;$('tps').onclick=topicSubjects;
+  if($('wrm'))$('wrm').onclick=warmup;if($('att'))$('att').onclick=attMenu;if($('gms'))$('gms').onclick=gamesMenu;if($('gms')&&learnedToday()&&Date.now()-GL.at>60000)gRefresh().then(()=>{const b=$('gms');if(b){const t=document.createElement('div');t.innerHTML=gamesRow();b.replaceWith(t.firstChild);$('gms').onclick=gamesMenu}});if($('fix'))$('fix').onclick=fixMistakes;
+  checkGoal();
+  app.querySelectorAll('[data-term]').forEach(b=>b.onclick=()=>termScreen(DB.terms.find(t=>t.id===b.dataset.term)));
+}
+
+function heroScreen(intro){
+  const w=P.profile.world,W=WORLDS[w],lvl=levelOf(P.xp),cur=xpFor(lvl),nxt=xpFor(lvl+1);
+  const all=[];
+  if(w==="cube")CUBE_TIERS.forEach(t=>all.push({l:t.lvl,e:"⚒️",n:t.name,fixed:true,sw:t.c}));
+  if(W.stages)W.stages.forEach(s=>all.push({l:s.l,e:s.e,n:s.n,fixed:true}));
+  W.items.forEach(i=>all.push(Object.assign({},i)));
+  all.sort((a,b)=>a.l-b.l);
+  const next=all.find(i=>i.l>lvl);
+  screen(`${topBar('')}
+  <div style="display:grid;justify-items:center;gap:8px;text-align:center">
+    ${heroHtml(200,true)}
+    <h1>${esc(fullName(P.profile))}</h1>
+    <p><span class="lvl">Рівень ${lvl}</span> <span class="s">· ${P.xp} досвіду</span></p>
+  </div>
+  <div><div class="xpbar"><i style="width:${Math.min(100,Math.round((P.xp-cur)/(nxt-cur)*100))}%"></i></div>
+    <p class="s" style="margin-top:4px;text-align:center">До рівня ${lvl+1}: ще ${nxt-P.xp} досвіду${next?` · далі відкриється ${next.e} ${esc(next.n)}`:''}</p></div>
+  ${intro?`<div class="reward">Кожна правильна відповідь дає досвід ✨ Нові рівні відкривають речі для героя!</div>`:''}
+  <h3>Речі героя</h3>
+  <p class="s" style="margin-top:-8px">Натисни на відкриту річ, щоб зняти чи вдягти її</p>
+  <div class="items">${all.map(i=>{const open=lvl>=i.l,id=i.e+i.n,off=P.profile.off.includes(id);
+    return `<button class="item${open?(off?' off':''):' lock'}" ${open&&!i.fixed?`data-it="${esc(id)}"`:''}><span class="e">${i.sw?`<span style="display:inline-block;width:26px;height:26px;background:${i.sw};border:3px solid rgba(0,0,0,.35)"></span>`:i.e}</span>${esc(i.n)}${open?'':`<br>з ${i.l} рівня`}</button>`}).join('')}</div>
+  <div style="display:grid;gap:10px;margin-top:auto">
+    ${intro?`<button class="cta" id="hm">До тестів!</button>`:''}
+    <button class="cta ghost" id="cw">🌍 Змінити світ</button>
+    <button class="cta ghost" id="cn">✏️ Змінити ім'я чи клас</button></div>`,home);
+  wireBack(home);
+  app.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{const id=b.dataset.it,o=P.profile.off;const i=o.indexOf(id);i>=0?o.splice(i,1):o.push(id);save();heroScreen(intro)});
+  $('cw').onclick=()=>worldPicker(false);
+  $('cn').onclick=()=>setup("name");
+  if(intro)$('hm').onclick=home;
+}
+
+function subjects(week){
+  screen(`${topBar()}<h1>${weekLabel(week)}</h1>
+  <p class="s">Обери предмет — спершу покажемо, що вивчали, а тоді тест</p>
+  <div class="list2">${Object.entries(week.subjects).map(([k,s])=>{const st=SUBJ_STYLE[k]||SUBJ_STYLE.m;return `<button class="row" data-s="${k}"><span class="ic">${st.ic}</span><span class="grow"><span class="t">${esc(s.name)}</span><span class="topics">${s.topics.length} ${plural(s.topics.length,"тема","теми","тем")}</span></span><span class="stars">${starStr(bestOf(week.id,k))}</span><span aria-hidden="true">›</span></button>`}).join('')}</div>`,home);
+  wireBack(home);
+  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>subjIntro(week,b.dataset.s));
+}
+function subjIntro(week,k){
+  const s=week.subjects[k],st=SUBJ_STYLE[k]||SUBJ_STYLE.m,notes=weekNotes(week,k);
+  screen(`${topBar('')}<h1>${st.ic} ${esc(s.name)}</h1><p class="s">${weekLabel(week)}</p>
+  <h3>Що вивчали цього тижня</h3>
+  <div class="list2">${s.topics.map((t,i)=>`<div class="row" style="cursor:default"><span class="ic">${i+1}</span><span class="grow"><span class="t" style="font-size:16px">${esc(t)}</span></span></div>`).join('')}</div>
+  ${notes.length?`<button class="link" id="nt" style="justify-self:start;text-decoration:none;margin-top:4px">📖 Повторити правила</button><div id="nb" hidden>${notes.map(([tag,items])=>`<h3>${esc(tag)}</h3>`+items.map(x=>`<div class="note">${esc(x)}</div>`).join('')).join('')}</div>`:''}
+  <button class="cta" id="go" style="margin-top:auto">Почати тест ›</button>`,()=>subjects(week));
+  wireBack(()=>subjects(week));
+  if($('nt'))$('nt').onclick=()=>{const nb=$('nb');nb.hidden=!nb.hidden;$('nt').textContent=nb.hidden?"📖 Повторити правила":"📖 Сховати правила";if(!nb.hidden)nb.scrollIntoView({behavior:REDUCED?"auto":"smooth",block:"start"})};
+  $('go').onclick=()=>{const go=()=>startPool(s.questions.map(q=>Object.assign({_w:week.id,_k:k},q)),PER_ROUND,week.id+"/"+k,()=>subjects(week),go);go()};
+}
+function weekNotes(week,k){const N=(DB.notes||{})[k]||{};const tags=[...new Set(week.subjects[k].questions.map(q=>q.tag).filter(Boolean))];return tags.filter(t=>N[t]&&N[t].length).map(t=>[t,N[t]])}
+
+let ctx=null,round,qi,score,firstTry,results;
+function allQ(filter){const out=[];DB.weeks.forEach(w=>Object.entries(w.subjects).forEach(([k,s])=>s.questions.forEach(q=>{if(filter(w,k,q))out.push(Object.assign({_w:w.id,_k:k},q))})));return out}
+function startPool(pool,n,key,back,again){ctx={key,back,again};round=shuffle(pool).slice(0,n);qi=0;score=0;results=[];question()}
+
+const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c};
+
+/* ---------- 5–11 класи: простий «дорослий» вигляд без героїв та ігор ---------- */
+const pctOf=l=>l&&l.all?Math.round(l.ok/l.all*100):null;
+function teenHome(){
+  applyWorld();DB=prep(DB);const p=P.profile,st=streak();
+  const cur=DB.weeks.slice(-1)[0];
+  const subs=[...new Set(DB.weeks.flatMap(w=>Object.keys(w.subjects)))];
+  const months=[];DB.weeks.slice().reverse().forEach(w=>{let m=months.find(x=>x.name===w.month);if(!m){m={name:w.month,weeks:[]};months.push(m)}m.weeks.push(w)});
+  const upd=P.cfg&&P.cfg.apk&&AB&&P.cfg.apk.version&&vGt(P.cfg.apk.version,shellVer());
+  screen(`
+  ${upd?`<div class="banner">Є нова версія додатка<button id="upd">Оновити</button></div>`:''}
+  <div class="top"><span class="grow"><span class="t" style="display:block;font-size:20px">${esc(fullName(p))}</span><span class="s">${esc(clsLabel(p))}</span></span><span class="pill">${st>1?st+" дн. поспіль":"🎓"}</span></div>
+  ${!DB.weeks.length?`<div class="row" style="cursor:default"><span class="ic">📅</span><span class="grow"><span class="t">Тести для ${gradeOf(p)} класу готуються</span><span class="topics">Нові теми з'являються щосуботи — разом із матеріалами «Інтелекту України». Поки можна відкрити довідник правил.</span></span></div>`:''}
+  ${cur?`<button class="row" data-w="${cur.id}"><span class="ic" style="background:var(--sun);color:var(--sun-ink)">📝</span><span class="grow"><span class="t">Тест тижня: ${esc(weekLabel(cur))}</span><span class="topics">${Object.values(cur.subjects).map(x=>x.name).join(" · ")}</span></span><span aria-hidden="true">›</span></button>`:''}
+  ${P.mq.length?`<button class="row" id="fix"><span class="ic" style="background:var(--bad-soft);color:var(--bad)">🔁</span><span class="grow"><span class="t">Розбір помилок</span><span class="topics">${P.mq.length} ${plural(P.mq.length,"питання","питання","питань")} з помилками</span></span><span aria-hidden="true">›</span></button>`:''}
+  <div class="grid3">
+    <button class="row" id="rls" style="flex-direction:column;gap:4px;padding:10px 4px;text-align:center"><span style="font-size:28px">📖</span><span class="t" style="font-size:14px">Правила</span></button>
+    <button class="row" id="prg" style="flex-direction:column;gap:4px;padding:10px 4px;text-align:center"><span style="font-size:28px">📊</span><span class="t" style="font-size:14px">Прогрес</span></button>
+    <button class="row" id="lbd" style="flex-direction:column;gap:4px;padding:10px 4px;text-align:center"><span style="font-size:28px">🏆</span><span class="t" style="font-size:14px">Рейтинг</span></button>
+  </div>
+  <button class="row" id="cht"><span class="ic">💬</span><span class="grow"><span class="t">Чат класу${newChat()?` <span class="lvl">${newChat()}</span>`:''}</span></span><span aria-hidden="true">›</span></button>
+  ${subs.length?`<button class="row" id="tps"><span class="ic">🧩</span><span class="grow"><span class="t">Тест за темою</span><span class="topics">Обери предмет і тему</span></span><span aria-hidden="true">›</span></button>`:''}
+  ${(DB.terms||[]).map(t=>`<button class="row" data-term="${t.id}"><span class="ic">🎯</span><span class="grow"><span class="t">Контрольна: ${esc(t.name)}</span><span class="topics">Питання з усіх тижнів чверті</span></span><span aria-hidden="true">›</span></button>`).join('')}
+  ${months.map(m=>`<h3>${esc(m.name)}</h3>`+m.weeks.map(w=>{const sum=Object.keys(w.subjects).reduce((a,k)=>a+bestOf(w.id,k),0),max=Object.keys(w.subjects).length*3;
+    return `<button class="row" data-w="${w.id}"><span class="ic">${w.week}</span><span class="grow"><span class="t">${esc(weekLabel(w))}</span></span><span class="stars">${sum}/${max} ★</span></button>`}).join('')).join('')}
+  <button class="row" id="src"><span class="ic">🔗</span><span class="grow"><span class="t">Матеріали на сайті «Інтелект України»</span><span class="topics">Джерело тем. Вхід — логін і пароль від класного керівника</span></span><span aria-hidden="true">›</span></button>
+  <div class="foot"><button class="link" id="par">Для батьків</button><button class="link" id="prof">Змінити дані</button><span class="s" style="font-size:12px;align-self:center;opacity:.7">автор: BSA</span></div>`,null);
+  onHome=true;
+  const on=(id,fn)=>{const b=$(id);if(b)b.onclick=fn};
+  if(upd)on('upd',()=>openExternal(P.cfg.apk.url));
+  app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>subjects(DB.weeks.find(w=>w.id===b.dataset.w)));
+  app.querySelectorAll('[data-term]').forEach(b=>b.onclick=()=>termScreen(DB.terms.find(t=>t.id===b.dataset.term)));
+  on('fix',fixMistakes);on('rls',()=>rulesScreen());on('prg',progressScreen);on('lbd',()=>board());on('cht',()=>{backFn=home;chat()});on('tps',topicSubjects);
+  on('par',parents);on('prof',()=>setup());on('src',()=>openExternal(SOURCE_URL));
+}
+const SOURCE_URL="https://intellect-ukraine.org/parents/materials/";
+function progressScreen(){
+  const subs=[...new Set(DB.weeks.flatMap(w=>Object.keys(w.subjects)))];
+  const all=Object.values(P.log).reduce((a,l)=>({ok:a.ok+l.ok,all:a.all+l.all}),{ok:0,all:0});
+  screen(`${topBar()}<div><h1>Прогрес</h1><p class="s">Відсоток правильних відповідей за весь час</p></div>
+  <div class="stat"><span>Усього відповідей</span><b>${all.all}${all.all?" · "+pctOf(all)+"%":""}</b></div>
+  ${subs.length?subs.map(k=>{const v=pctOf(P.log[k]);return `<div><div style="display:flex;justify-content:space-between"><span class="t">${esc(subjName(k))}</span><span>${v===null?"—":v+"%"}</span></div><div class="bar"><i style="width:${v||0}%"></i></div></div>`}).join(''):'<p class="s">Пройди перший тест — тут з\'явиться прогрес по предметах.</p>'}`,home);
+  wireBack(home)}
+// Довідник правил: предмет → тема → правила з прикладами; пошук по всіх
+function rulesScreen(k,ti){
+  const R=DB.rules||{};
+  if(k===undefined){
+    screen(`${topBar()}<div><h1>Довідник правил</h1><p class="s">${gradeOf(P.profile)} клас · джерело: «Інтелект України»</p></div>
+    <label class="field">Пошук<input id="rq" placeholder="Наприклад, апостроф або дискримінант"></label>
+    <div id="rres"></div>
+    ${Object.keys(R).length?Object.entries(R).map(([c,x])=>`<button class="row" data-rk="${c}"><span class="ic">${(SUBJ_STYLE[c]||{ic:"📘"}).ic}</span><span class="grow"><span class="t">${esc(x.name)}</span><span class="topics">${x.topics.length} ${plural(x.topics.length,"тема","теми","тем")}</span></span><span aria-hidden="true">›</span></button>`).join(''):'<p class="s">Правила для цього класу ще готуються.</p>'}`,home);
+    wireBack(home);
+    app.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>rulesScreen(b.dataset.rk));
+    $('rq').oninput=e=>{const q=e.target.value.trim().toLowerCase();const out=[];
+      if(q.length>=2)Object.entries(R).forEach(([c,x])=>x.topics.forEach((t,i)=>{if((t.t+" "+t.rules.join(" ")).toLowerCase().includes(q))out.push(`<button class="row" data-rr="${c}|${i}"><span class="grow"><span class="t">${esc(t.t)}</span><span class="topics">${esc(x.name)}</span></span></button>`)}));
+      $('rres').innerHTML=out.slice(0,20).join('')||(q.length>=2?'<p class="s">Нічого не знайдено</p>':'');
+      app.querySelectorAll('[data-rr]').forEach(b=>b.onclick=()=>{const [c,i]=b.dataset.rr.split("|");rulesScreen(c,+i)})};
+    return}
+  const S=R[k];if(!S)return rulesScreen();
+  if(ti===undefined){
+    screen(`${topBar()}<div><h1>${esc(S.name)}</h1></div>${S.topics.map((t,i)=>`<button class="row" data-ti="${i}"><span class="grow"><span class="t">${esc(t.t)}</span></span><span>${P.fav&&P.fav.includes(k+"|"+t.t)?"⭐":""}</span><span aria-hidden="true">›</span></button>`).join('')}`,()=>rulesScreen());
+    wireBack(()=>rulesScreen());app.querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>rulesScreen(k,+b.dataset.ti));return}
+  const t=S.topics[ti],id=k+"|"+t.t;P.fav=P.fav||[];const fav=P.fav.includes(id);
+  screen(`${topBar()}<div><h1>${esc(t.t)}</h1><p class="s">${esc(S.name)}</p></div>
+  ${t.rules.map(r=>`<div class="note">${esc(r)}</div>`).join('')}
+  ${(t.ex||[]).length?`<h3>Приклади</h3>${t.ex.map(x=>`<div class="note" style="opacity:.85">${esc(x)}</div>`).join('')}`:''}
+  <button class="row" id="fav"><span class="ic">${fav?"⭐":"☆"}</span><span class="grow"><span class="t">${fav?"У вибраному":"Додати у вибране — повторити пізніше"}</span></span></button>
+  <button class="link" id="src">Джерело: матеріали «Інтелект України»</button>`,()=>rulesScreen(k));
+  wireBack(()=>rulesScreen(k));
+  $('fav').onclick=()=>{fav?P.fav.splice(P.fav.indexOf(id),1):P.fav.push(id);save();rulesScreen(k,ti)};
+  $('src').onclick=()=>openExternal(SOURCE_URL)}
+/* ---------- Робота над помилками ---------- */
+function fixMistakes(){
+  if(!P.mq.length)return home();
+  const go=()=>{if(!P.mq.length)return home();startPool(P.mq.map(m=>m.q),Math.min(10,P.mq.length),"fix",home,go)};go();
+}
+/* ---------- Розминка дня: 5 питань із минулих тижнів, частіше — зі слабких тем ---------- */
+function warmPool(){
+  const last=DB.weeks[DB.weeks.length-1];
+  let pool=allQ(w=>DB.weeks.length<2||w.id!==last.id);
+  const acc={};Object.values(P.wl).forEach(w=>Object.entries(w.t||{}).forEach(([k,v])=>{const a=acc[k]||(acc[k]={all:0,ok:0});a.all+=v.all;a.ok+=v.ok}));
+  const weak=Object.entries(acc).filter(([,v])=>v.all>=2&&v.ok/v.all<.8).sort((a,b)=>a[1].ok/a[1].all-b[1].ok/b[1].all).slice(0,3).map(x=>x[0]);
+  const fromWeak=shuffle(pool.filter(q=>weak.includes(q._k+"|"+q.tag))).slice(0,2);
+  const rest=shuffle(pool.filter(q=>!fromWeak.includes(q)));
+  // по одному з кожного предмета, далі — будь-які
+  const pick=[...fromWeak];const subs=[...new Set(rest.map(q=>q._k))];
+  subs.forEach(k=>{if(pick.length<5){const q=rest.find(x=>x._k===k&&!pick.includes(x));if(q)pick.push(q)}});
+  rest.forEach(q=>{if(pick.length<5&&!pick.includes(q))pick.push(q)});
+  return pick;
+}
+/* ---------- Уважність (міні-ігри; завдання генеруються, не з програми) ---------- */
+const ATT_GAMES={
+  schulte:{e:"🔢",name:"Таблиця Шульте",d:"Знайди числа по порядку якнайшвидше"},
+  odd:{e:"🔍",name:"Знайди відмінне",d:"Серед однакових картинок одна трохи інша"},
+  chg:{e:"👀",name:"Що змінилося?",d:"Запам'ятай картинки й знайди нову"},
+  pair:{e:"🃏",name:"Знайди пару",d:"Відкривай картки й шукай однакові"}};
+const ATT_DAILY=3; // скільки разів на день гра дає досвід
+function attState(){if(!P.att||typeof P.att!=="object")P.att={best:{},day:"",n:{}};if(P.att.day!==today()){P.att.day=today();P.att.n={}}return P.att}
+function attRow(){return `<button class="row" id="att"><span class="ic" style="background:var(--acc-soft);color:var(--acc)">🎯</span><span class="grow"><span class="t">Уважність</span><span class="topics">Ігри, щоб тренувати увагу і пам'ять</span></span><span aria-hidden="true">›</span></button>`}
+function attMenu(){
+  const A=attState();
+  screen(`${topBar()}<h1>🎯 Уважність</h1><p class="s">Короткі ігри для концентрації. Кожна гра дає досвід ✨ перші ${ATT_DAILY} рази на день.</p>
+  <div class="list2">${Object.entries(ATT_GAMES).map(([k,g])=>{const b=A.best[k];return `<button class="row" data-g="${k}"><span class="ic">${g.e}</span><span class="grow"><span class="t">${g.name}</span><span class="topics">${g.d}${b?` · рекорд: ${esc(b.txt)}`:""}</span></span><span class="stars">${b?starStr(b.st):""}</span></button>`}).join('')}</div>`,home);
+  wireBack(home);
+  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>({schulte:attSchulte,odd:attOdd,chg:attChg,pair:attPair})[b.dataset.g]());
+}
+function attHead(k,info){return `${topBar(`<span class="pill" id="ainfo">${info||""}</span>`)}<h1 style="font-size:24px">${ATT_GAMES[k].e} ${ATT_GAMES[k].name}</h1>`}
+function attSet(t){const e=$('ainfo');if(e)e.textContent=t}
+function attFinish(k,st,txt,better,again){
+  const A=attState();A.n[k]=(A.n[k]||0)+1;const pays=A.n[k]<=ATT_DAILY;
+  const prev=A.best[k];if(!prev||better(prev)){A.best[k]=Object.assign({st,txt},better.rec||{})}
+  const lvlBefore=levelOf(P.xp);let gained=0;
+  if(pays){gained=5+st*5;P.xp+=gained;P.stars+=st;const wk=weekId();if(P.wk!==wk){P.wk=wk;P.ws=0}P.ws+=st}
+  markDay();save();sync();if(st>=2)confetti();
+  say(st===3?"Чудова уважність!":st===2?"Гарна робота!":"Добре! Спробуй ще раз");
+  screen(`<div style="text-align:center;padding-top:10px;display:grid;gap:8px;justify-items:center">
+    <div>${[0,1,2].map(i=>`<span class="bigstar" style="font-size:52px;animation-delay:${i*.2}s;${i<st?'':'color:var(--line)'}">★</span>`).join('')}</div>
+    <h1>${st===3?"Чудова уважність!":st===2?"Гарна робота!":"Добре, спробуй ще!"}</h1>
+    <p class="s">${esc(txt)}${A.best[k]&&A.best[k].txt===txt&&prev?" · новий рекорд! 🏆":""}</p>
+    ${heroHtml(110,true)}
+    <p class="t">${pays?`+${gained} досвіду ✨`:`Досвід за цю гру сьогодні вже зароблено — можна грати для тренування`}</p></div>
+  <div style="display:grid;gap:10px;margin-top:auto"><button class="cta" id="ag">Ще раз</button><button class="cta ghost" id="hm">До ігор</button></div>`,attMenu);
+  $('ag').onclick=again;$('hm').onclick=attMenu;
+  const lvlAfter=levelOf(P.xp);if(lvlAfter>lvlBefore)setTimeout(()=>levelUp(lvlBefore,lvlAfter),900);
+}
+const shake=el=>{el.classList.remove('shk');void el.offsetWidth;el.classList.add('shk')};
+
+/* 1. Таблиця Шульте */
+function attSchulte(size){
+  const A=attState();size=size||((A.best.schulte&&A.best.schulte.n===16&&A.best.schulte.st===3)?25:16);
+  const side=Math.sqrt(size),nums=shuffle([...Array(size)].map((_,i)=>i+1));let next=1,miss=0,t0=0,timer=null;
+  screen(`${attHead("schulte","⏱ 0 с")}
+  <p class="s">Натискай числа від 1 до ${size} по порядку. Шукай очима, не поспішай пальцем!</p>
+  <div class="tabs">${[16,25].map(n=>`<button class="${n===size?'on':''}" data-sz="${n}">${Math.sqrt(n)}×${Math.sqrt(n)}</button>`).join('')}</div>
+  <p class="t" style="text-align:center;margin:0">Знайди: <b id="snext" style="font-size:26px">1</b></p>
+  <div class="agrid" style="grid-template-columns:repeat(${side},1fr)">${nums.map(n=>`<button class="acell" data-n="${n}" style="font-size:${side===4?30:26}px">${n}</button>`).join('')}</div>`,attMenu);
+  wireBack(()=>{clearInterval(timer);attMenu()});
+  app.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>{clearInterval(timer);attSchulte(+b.dataset.sz)});
+  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{
+    if(!t0){t0=Date.now();timer=setInterval(()=>attSet("⏱ "+Math.floor((Date.now()-t0)/1000)+" с"),250)}
+    if(+b.dataset.n!==next){miss++;shake(b);return}
+    b.classList.add('done');b.disabled=true;next++;if($('snext'))$('snext').textContent=next;
+    if(next>size){clearInterval(timer);const sec=Math.round((Date.now()-t0)/1000);
+      const lim=size===16?[35,60]:[60,100];let st=sec<=lim[0]?3:sec<=lim[1]?2:1;if(miss>4)st=Math.max(1,st-1);
+      const better=p=>p.n!==size?size>p.n:sec<p.sec;better.rec={n:size,sec};
+      attFinish("schulte",st,`${Math.sqrt(size)}×${Math.sqrt(size)} за ${sec} с, помилок: ${miss}`,better,()=>attSchulte(size))}});
+}
+
+/* 2. Знайди відмінне */
+const ODD_PAIRS=[["😀","😃"],["🙂","🙃"],["😊","☺️"],["🐱","😺"],["🌑","🌚"],["🕐","🕑"],["🕒","🕓"],["📕","📗"],["🔵","🟣"],["❤️","🧡"],["⭐","🌟"],["🍏","🍐"],["🐞","🐝"],["🦊","🐱"],["🌼","🌻"],["🔒","🔓"],["🍦","🍧"],["⬆️","⤴️"],["👆","☝️"],["⚽","🏀"]];
+const ODD_MIRROR=["🐟","🦆","🚗","🐌","🦒","🚲","🐘","🦔","🐢","🚀","🐿️","🦕","🐎","🚜","🦜"];
+function attOdd(){
+  const R=8;let r=0,ok=0,miss=0,t0=Date.now();
+  const round=()=>{
+    if(r>=R){const sec=Math.round((Date.now()-t0)/1000);let st=ok===R&&miss<=1?3:ok>=R-2&&miss<=3?2:1;if(sec>R*12)st=Math.max(1,st-1);
+      const better=p=>ok>p.ok||(ok===p.ok&&sec<p.sec);better.rec={ok,sec};
+      return attFinish("odd",st,`Знайдено ${ok} з ${R} за ${sec} с`,better,attOdd)}
+    const side=r<3?4:r<6?5:6,n=side*side,pos=Math.floor(Math.random()*n);let base,odd,mirror=false;
+    if(Math.random()<.35){base=ODD_MIRROR[Math.floor(Math.random()*ODD_MIRROR.length)];odd=base;mirror=true}
+    else{const p=ODD_PAIRS[Math.floor(Math.random()*ODD_PAIRS.length)];[base,odd]=Math.random()<.5?p:[p[1],p[0]]}
+    let tries=0;
+    screen(`${attHead("odd",`${r+1} / ${R}`)}<p class="s">Знайди картинку, яка відрізняється від інших${mirror?" (подивись, куди вона дивиться)":""}.</p>
+    <div class="agrid" style="grid-template-columns:repeat(${side},1fr)">${[...Array(n)].map((_,i)=>`<button class="acell" data-i="${i}" style="font-size:${side===4?34:side===5?28:24}px"><span ${i===pos&&mirror?'style="display:inline-block;transform:scaleX(-1)"':''}>${i===pos?odd:base}</span></button>`).join('')}</div>`,attMenu);
+    wireBack(attMenu);
+    app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
+      if(+b.dataset.i===pos){if(!tries)ok++;b.classList.add('done');r++;setTimeout(round,350)}
+      else{tries++;miss++;shake(b);if(tries>=3){const c=app.querySelector(`[data-i="${pos}"]`);c.classList.add('hint');r++;setTimeout(round,1100)}}});
+  };round();
+}
+
+/* 3. Що змінилося? */
+const CHG_POOL=["🍎","🍌","🍇","🍓","🥕","🌽","🐶","🐱","🐰","🐸","🐻","🦁","🚗","🚌","✈️","🚀","⚽","🎈","🎁","📚","✏️","🎸","🌞","🌙","⭐","🌈","☂️","🔑","🧸","🍦","🎩","🦋"];
+function attChg(){
+  const R=6;let r=0,ok=0,cnt=4;
+  const round=()=>{
+    if(r>=R){const st=ok>=6?3:ok>=4?2:1;const better=p=>ok>p.ok||(ok===p.ok&&cnt>p.cnt);better.rec={ok,cnt};
+      return attFinish("chg",st,`Правильно ${ok} з ${R}, найбільше картинок: ${cnt}`,better,attChg)}
+    const pool=shuffle(CHG_POOL),items=pool.slice(0,cnt),fresh=pool[cnt],pos=Math.floor(Math.random()*cnt);
+    const show=Math.max(3000,cnt*900);const cols=cnt<=4?2:3;
+    screen(`${attHead("chg",`${r+1} / ${R}`)}<p class="s" id="cmsg">Запам'ятай картинки! 🧠</p>
+    <div class="cbar"><i id="cbar" style="animation-duration:${show}ms"></i></div>
+    <div class="agrid" id="cgrid" style="grid-template-columns:repeat(${cols},1fr);max-width:${cols*110}px;margin:0 auto;width:100%">${items.map(x=>`<div class="acell" style="font-size:40px">${x}</div>`).join('')}</div>`,attMenu);
+    wireBack(()=>{clearTimeout(tm);attMenu()});say("Запам'ятай картинки");
+    const tm=setTimeout(()=>{if(!$('cgrid'))return;
+      $('cgrid').innerHTML=items.map((_,i)=>`<div class="acell" style="font-size:40px;opacity:.25">❔</div>`).join('');
+      setTimeout(()=>{if(!$('cgrid'))return;const now=items.slice();now[pos]=fresh;const order=shuffle(now.map((x,i)=>i));
+        $('cmsg').textContent="Яка картинка нова? Натисни на неї.";$('cbar').parentElement.remove();
+        $('cgrid').innerHTML=now.map((x,i)=>`<button class="acell" data-i="${i}" style="font-size:40px">${x}</button>`).join('');
+        app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
+          app.querySelectorAll('[data-i]').forEach(z=>z.disabled=true);
+          if(+b.dataset.i===pos){ok++;b.classList.add('done');if(cnt<9)cnt++}
+          else{shake(b);app.querySelector(`[data-i="${pos}"]`).classList.add('hint');if(cnt>4)cnt--}
+          r++;setTimeout(round,1000)})},700)},show);
+  };round();
+}
+
+/* 4. Знайди пару */
+const PAIR_POOL=["🐶","🐱","🦊","🐼","🐸","🐵","🦁","🐯","🐨","🐷","🐙","🦋","🐢","🦄","🐳","🐝"];
+function attPair(){
+  const pairs=6,cards=shuffle(shuffle(PAIR_POOL).slice(0,pairs).flatMap(x=>[x,x]));let open=[],found=0,moves=0,lock=false,t0=Date.now();
+  screen(`${attHead("pair","Ходів: 0")}<p class="s">Відкривай по дві картки. Запам'ятовуй, де що лежить!</p>
+  <div class="agrid" style="grid-template-columns:repeat(4,1fr)">${cards.map((x,i)=>`<button class="acell pc" data-i="${i}" style="font-size:36px"><span>${x}</span></button>`).join('')}</div>`,attMenu);
+  wireBack(attMenu);
+  app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
+    if(lock||b.classList.contains('up')||b.classList.contains('done'))return;
+    b.classList.add('up');open.push(b);if(open.length<2)return;
+    moves++;attSet("Ходів: "+moves);const [a,c]=open;open=[];
+    if(cards[a.dataset.i]===cards[c.dataset.i]){a.classList.add('done');c.classList.add('done');found++;
+      if(found===pairs){const sec=Math.round((Date.now()-t0)/1000);const st=moves<=10?3:moves<=15?2:1;
+        const better=p=>moves<p.moves;better.rec={moves};
+        setTimeout(()=>attFinish("pair",st,`Усі пари за ${moves} ходів (${sec} с)`,better,attPair),500)}}
+    else{lock=true;setTimeout(()=>{a.classList.remove('up');c.classList.remove('up');lock=false},850)}});
+}
+
+/* ---------- Ігри з однокласниками: хрестики-нолики і морський бій ---------- */
+const BSN=6,BS_SIZES=[3,2,2,1,1,1],COLL="АБВГДЕ",REACTS=["👍","😮","😄","🤝","🎉","🤔"];
+const GT={ttt:{e:"❌⭕",name:"Хрестики-нолики"},bs:{e:"⚓",name:"Морський бій"}};
+let GL={games:[],today:0,limit:5,at:0},gPoll=null;
+const learnedToday=()=>P.learnDay===today();
+function gStats(){if(!P.gw||typeof P.gw!=="object")P.gw={};["ttt","bs"].forEach(k=>{P.gw[k]=P.gw[k]||{w:0,l:0,d:0}});if(!P.gseen)P.gseen={};return P.gw}
+async function gApi(params){const q=new URLSearchParams(Object.assign({t:"game",id:P.profile.id},params));return getJSON(P.cfg.lb+"?"+q.toString(),12000)}
+const myTurn=g=>g.status==="active"&&g.turn===g.me;
+const oppName=g=>g.me==="a"?g.bName:g.aName;
+function gBadge(){return GL.games.filter(g=>myTurn(g)||(g.status==="invite"&&g.me==="b")).length}
+async function gRefresh(){if(!P.profile||!P.cfg||!P.cfg.lb)return;try{const d=await gApi({op:"list"});if(d&&d.ok&&Array.isArray(d.games)){GL=Object.assign(d,{at:Date.now()});gRecord()}else GL.at=Date.now()}catch(e){}}
+function gRecord(){const W=gStats();let ch=false;GL.games.forEach(g=>{if(g.status!=="done"||P.gseen[g.gid])return;P.gseen[g.gid]=1;ch=true;
+  const r=g.winner==="draw"||g.winner===""?"d":(g.winner===g.me||(g.type==="ttt"&&g.winner===(g.me==="a"?"X":"O")))?"w":"l";W[g.type][r]++});
+  const ks=Object.keys(P.gseen);if(ks.length>200)ks.slice(0,ks.length-200).forEach(k=>delete P.gseen[k]);if(ch)save()}
+function gamesRow(){const n=gBadge();return `<button class="row" id="gms"><span class="ic" style="background:var(--sun);color:var(--sun-ink)">🎮</span><span class="grow"><span class="t">Ігри з однокласниками${n?` <span class="lvl">${n}</span>`:""}</span><span class="topics">${learnedToday()?"Морський бій і хрестики-нолики":"🔒 Відкриються, коли пройдеш сьогодні тест або Розминку дня"}</span></span><span aria-hidden="true">›</span></button>`}
+function gStop(){if(gPoll){clearInterval(gPoll);gPoll=null}}
+
+function gamesMenu(){
+  gStop();
+  if(!learnedToday()){screen(`${topBar()}<h1>🎮 Ігри</h1><div class="reward" style="text-align:center">🔒 Спочатку навчання — потім гра!<br><span class="s">Пройди сьогодні будь-який тест або Розминку дня, і ігри відкриються.</span></div>
+    <button class="cta" id="gw">☀️ Розминка дня</button>`,home);wireBack(home);$('gw').onclick=warmup;return}
+  const W=gStats(),draw=()=>{
+    const inv=GL.games.filter(g=>g.status==="invite"&&g.me==="b"),act=GL.games.filter(g=>g.status==="active").sort((a,b)=>myTurn(b)-myTurn(a)),
+      wait=GL.games.filter(g=>g.status==="invite"&&g.me==="a"),done=GL.games.filter(g=>g.status==="done"||g.status==="declined").slice(0,5);
+    const row=(g,sub,btn)=>`<div class="row" style="cursor:default"><span class="ic">${GT[g.type].e}</span><span class="grow"><span class="t">${esc(oppName(g))}</span><span class="topics">${GT[g.type].name} · ${sub}</span></span>${btn}</div>`;
+    screen(`${topBar(`<span class="pill">🏆 ${W.ttt.w+W.bs.w}</span>`)}<h1>🎮 Ігри з однокласниками</h1>
+    <p class="s">Сьогодні зіграно ${GL.today} з ${GL.limit} ігор з однокласниками · перемог: ❌⭕ ${W.ttt.w}, ⚓ ${W.bs.w}</p>
+    ${inv.length?`<h3>Тебе запрошують</h3><div class="list2">${inv.map(g=>row(g,"запрошення",`<button class="mini" data-acc="${g.gid}">Грати</button><button class="mini" data-dec="${g.gid}" style="background:transparent">✕</button>`)).join('')}</div>`:''}
+    ${act.length?`<h3>Ігри зараз</h3><div class="list2">${act.map(g=>row(g,myTurn(g)?"<b>твій хід!</b>":"хід суперника",`<button class="mini" data-open="${g.gid}">${myTurn(g)?"Ходити":"Відкрити"}</button>`)).join('')}</div>`:''}
+    ${wait.length?`<h3>Чекаємо відповіді</h3><div class="list2">${wait.map(g=>row(g,"запрошення надіслано",`<button class="mini" data-cancel="${g.gid}" style="background:transparent">Скасувати</button>`)).join('')}</div>`:''}
+    <h3>Нова гра з однокласником</h3>
+    <div class="grid3" style="grid-template-columns:1fr 1fr">${["ttt","bs"].map(k=>`<button class="row" data-new="${k}" style="flex-direction:column;gap:4px;padding:12px 4px;text-align:center"${GL.today>=GL.limit?" disabled":""}><span style="font-size:30px">${GT[k].e}</span><span class="t" style="font-size:15px">${GT[k].name}</span></button>`).join('')}</div>
+    ${GL.today>=GL.limit?`<p class="s">На сьогодні ігор з однокласниками досить 🙂 Завтра можна знову! А з комп'ютером — скільки завгодно.</p>`:''}
+    <h3>Без однокласника</h3><div class="list2">
+      <button class="row" id="tttai"><span class="ic">🤖</span><span class="grow"><span class="t">Хрестики-нолики з комп'ютером</span></span><span aria-hidden="true">›</span></button>
+      <button class="row" id="ttt2"><span class="ic">👫</span><span class="grow"><span class="t">Хрестики-нолики вдвох на одному пристрої</span></span><span aria-hidden="true">›</span></button>
+      <button class="row" id="bsai"><span class="ic">🤖</span><span class="grow"><span class="t">Морський бій з комп'ютером</span></span><span aria-hidden="true">›</span></button></div>
+    ${done.length?`<h3>Нещодавні</h3><div class="list2">${done.map(g=>row(g,g.status==="declined"?"не зараз":gResultTxt(g),`<button class="mini" data-open="${g.gid}" style="background:transparent">${g.status==="declined"?"":"👀"}</button>`)).join('')}</div>`:''}`,home);
+    wireBack(home);
+    app.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const g=GL.games.find(x=>x.gid===b.dataset.open);if(g&&g.status!=="declined")gameScreen(g)});
+    app.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{const g=GL.games.find(x=>x.gid===b.dataset.acc);if(g.type==="bs")bsPlace(ships=>gAnswer(g,true,ships),"Розстав свої кораблі, щоб прийняти гру");else gAnswer(g,true)});
+    app.querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>gAnswer(GL.games.find(x=>x.gid===b.dataset.dec),false));
+    app.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await gApi({op:"resign",gid:b.dataset.cancel})}catch(e){}await gRefresh();draw()});
+    app.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>pickOpponent(b.dataset.new));
+    $('tttai').onclick=()=>tttLocal("ai");$('ttt2').onclick=()=>tttLocal("two");$('bsai').onclick=()=>bsPlace(ships=>bsAi(ships));
+  };
+  draw();gRefresh().then(()=>{if($('tttai'))draw()});
+}
+function gResultTxt(g){if(g.winner==="draw")return "нічия 🤝";const won=g.winner===g.me||(g.type==="ttt"&&g.winner===(g.me==="a"?"X":"O"));return won?"ти переміг 🏆":"переміг суперник"}
+async function gAnswer(g,yes,ships){
+  try{const d=await gApi({op:"answer",gid:g.gid,accept:yes?"1":"0",ships:ships?JSON.stringify(ships):""});
+    if(d&&d.ok){if(yes){await gRefresh();return gameScreen(d.game)}}
+    else if(d&&d.err==="limit")alertBox("На сьогодні ігор з однокласниками досить 🙂 Завтра можна знову!");}catch(e){alertBox("Немає зв'язку. Спробуй ще раз.")}
+  await gRefresh();gamesMenu();
+}
+function alertBox(t){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div><p class="t">${esc(t)}</p><button class="cta" id="abok">Добре</button></div>`;document.body.appendChild(m);m.querySelector('#abok').onclick=()=>m.remove()}
+async function pickOpponent(type){
+  screen(`${topBar()}<h1>${GT[type].e} З ким граємо?</h1><p class="s">Обери однокласника — йому прийде запрошення.</p><div class="list2" id="opl"><p class="s">Завантаження…</p></div>`,gamesMenu);wireBack(gamesMenu);
+  try{const lb=await fetchBoard();P.lb=lb}catch(e){}
+  const list=((P.lb&&P.lb.players)||[]).filter(r=>r.id!==P.profile.id&&!isTestName(r)&&String(r.cls)===roomOf(P.profile)).sort((a,b)=>(isOn(b.id)-isOn(a.id))||(a.first+a.last).localeCompare(b.first+b.last,"uk"));
+  if(!$('opl'))return;
+  $('opl').innerHTML=list.length?list.map(r=>`<button class="row" data-op="${esc(r.id)}"><span class="ic" style="position:relative">${esc(r.face||"⭐")}${onDot(r.id)}</span><span class="grow"><span class="t">${esc(sn(r.first,r.last))}</span>${isOn(r.id)?`<span class="topics">🟢 зараз у додатку — може відповісти одразу</span>`:""}</span><span aria-hidden="true">›</span></button>`).join(''):`<p class="s">Поки що в класі нікого немає. Пограй з комп'ютером!</p>`;
+  app.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{const r=list.find(x=>x.id===b.dataset.op);
+    const send=async ships=>{try{const d=await gApi({op:"invite",type,to:r.id,toName:sn(r.first,r.last),name:sn(P.profile.first,P.profile.last),cls:roomOf(P.profile),ships:ships?JSON.stringify(ships):""});
+      if(d&&d.ok){await gRefresh();alertBox(`Запрошення надіслано! Коли ${r.first} прийме його, гра з'явиться в «Ігри зараз».`);return gamesMenu()}
+      alertBox(d&&d.err==="limit"?"На сьогодні ігор з однокласниками досить 🙂":d&&d.err==="exists"?"З цим однокласником така гра вже є — відкрий її в списку.":"Не вдалося надіслати. Спробуй ще раз.")}catch(e){alertBox("Немає зв'язку. Спробуй ще раз.")}gamesMenu()};
+    if(type==="bs")bsPlace(send,"Розстав кораблі — і надішлемо запрошення");else send()});
+}
+
+/* --- екран гри з однокласником --- */
+function gameScreen(g){
+  gStop();let busy=false,lastReact={};
+  const render=()=>{
+    const mt=myTurn(g),fin=g.status==="done",sub=fin?gResultTxt(g):g.status==="invite"?"чекаємо, поки суперник прийме":mt?"<b>Твій хід!</b>":"Хід суперника… чекаємо";
+    const R=g.react||{},op=g.me==="a"?"b":"a",opR=R[op]&&Date.now()-R[op].t<60000?R[op].e:"";
+    screen(`${topBar(`<span class="pill">${GT[g.type].e}</span>`)}<h1 style="font-size:22px" id="gm-${g.gid}">${GT[g.type].name}: ти і ${esc(oppName(g))}</h1>
+    <p class="t" style="margin:0" id="gsub">${sub} ${opR?`<span style="font-size:26px">${opR}</span>`:''}</p>
+    ${g.type==="ttt"?tttBoardHtml(g.board,mt&&!fin):bsBoardsHtml(g,mt&&!fin)}
+    ${!fin&&g.status==="active"?`<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">${REACTS.map(e=>`<button class="mini" data-re="${e}" style="font-size:22px;padding:4px 8px">${e}</button>`).join('')}</div>
+    <button class="link" id="gres" style="justify-self:center">Здатися</button>`:`<button class="cta" id="gback">До ігор</button>`}`,gamesMenu);
+    wireBack(gamesMenu);if($('gback'))$('gback').onclick=gamesMenu;
+    if(fin){gRefresh();if(g.winner===g.me||(g.type==="ttt"&&g.winner===(g.me==="a"?"X":"O"))){confetti();say("Перемога!")}}
+    app.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>{gApi({op:"react",gid:g.gid,e:b.dataset.re}).catch(()=>{});b.style.transform="scale(1.3)";setTimeout(()=>b.style.transform="",300)});
+    if($('gres'))$('gres').onclick=()=>{const m=document.createElement('div');m.className='modal';m.innerHTML=`<div><p class="t">Точно здатися? Перемога дістанеться суперникові.</p><button class="cta" id="ry">Так, здаюся</button><button class="cta ghost" id="rn">Ні, граю далі</button></div>`;document.body.appendChild(m);
+      m.querySelector('#rn').onclick=()=>m.remove();m.querySelector('#ry').onclick=async()=>{m.remove();try{const d=await gApi({op:"resign",gid:g.gid});if(d&&d.game)g=d.game}catch(e){}render()}};
+    app.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{if(busy||!myTurn(g))return;busy=true;b.classList.add('pend');
+      try{const d=await gApi({op:"move",gid:g.gid,cell:b.dataset.c});if(d&&d.game)g=d.game;
+        if(d&&d.res)say(d.res==="s"?"Потопив корабель!":d.res==="h"?"Влучив!":"Мимо");}catch(e){alertBox("Немає зв'язку. Спробуй ще раз.")}
+      busy=false;render()});
+  };
+  render();
+  gPoll=setInterval(async()=>{if(!$('gm-'+g.gid)){gStop();return}if(document.visibilityState!=="visible"||busy||myTurn(g))return;
+    if(g.status==="done"){gStop();return}
+    try{const d=await gApi({op:"get",gid:g.gid});if(d&&d.game&&$('gm-'+g.gid)&&!busy){const ch=d.game.upd!==g.upd;g=d.game;if(ch){render();if(myTurn(g))say("Твій хід!")}}}catch(e){}},2500);
+}
+function tttLine(b){const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];return L.find(([a,c,d])=>b[a]&&b[a]===b[c]&&b[a]===b[d])||[]}
+function tttBoardHtml(b,active){const W=tttLine(b||[]);return `<div class="agrid ttt" style="grid-template-columns:repeat(3,1fr);max-width:330px">${b.map((x,i)=>`<button class="acell${W.includes(i)?" win":""}" ${active&&!x?`data-c="${i}"`:"disabled"} style="font-size:clamp(22px,calc(var(--cw,90px)*.6),54px);color:${x==="X"?"var(--acc)":"var(--bad)"}">${x==="X"?"✕":x==="O"?"○":""}</button>`).join('')}</div>`}
+function bsGrid(cellFn,small,click){return `<div class="bsg${small?' sm':''}"><span></span>${[...COLL].map(c=>`<span class="lb">${c}</span>`).join('')}${[...Array(BSN)].map((_,r)=>`<span class="lb">${r+1}</span>`+[...Array(BSN)].map((_,q)=>{const i=r*BSN+q,c=cellFn(i);return `<button class="bc ${c.cls||''}" ${click&&c.can?`data-c="${i}"`:"disabled"} aria-label="${COLL[q]}${r+1}">${c.t||""}</button>`}).join('')).join('')}</div>`}
+function bsBoardsHtml(g,active){
+  const S=g.shots||{me:{},op:{}},mine={};(g.myShips||[]).forEach(s=>s.forEach(c=>mine[c]=1));const opS={};(g.opShips||[]).forEach(s=>s.forEach(c=>opS[c]=1));
+  const enemy=i=>{const s=S.me[i];return s==="s"?{cls:"sunk",t:"🔥"}:s==="h"?{cls:"hit",t:"💥"}:s==="m"?{cls:"miss",t:"•"}:s==="x"?{cls:"miss",t:""}:opS[i]?{cls:"ship"}:{can:true}};
+  const own=i=>{const s=S.op[i];return s==="s"?{cls:"sunk",t:"🔥"}:s==="h"?{cls:"hit",t:"💥"}:s==="m"?{cls:"miss",t:"•"}:mine[i]?{cls:"ship"}:{cls:s==="x"?"miss":""}};
+  return `<div class="bsw"><div><p class="s" style="margin:0 0 4px">Поле суперника${active?" — натисни, куди стріляти":""} · потоплено ${(g.sunkOp||[]).length} з ${BS_SIZES.length}</p>${bsGrid(enemy,false,active)}</div>
+  <div><p class="s" style="margin:0 0 4px">Моє поле</p>${bsGrid(own,true,false)}</div></div>`;
+}
+
+/* --- розстановка кораблів --- */
+function bsRandom(){for(let t=0;t<500;t++){const occ=new Set(),ships=[];let ok=true;
+  for(const L of BS_SIZES){let placed=false;for(let k=0;k<100&&!placed;k++){const h=Math.random()<.5,r=Math.floor(Math.random()*(h?BSN:BSN-L+1)),q=Math.floor(Math.random()*(h?BSN-L+1:BSN));
+    const cells=[...Array(L)].map((_,j)=>h?r*BSN+q+j:(r+j)*BSN+q);if(cells.every(c=>!bsNear(c,occ))){cells.forEach(c=>occ.add(c));ships.push(cells);placed=true}}if(!placed){ok=false;break}}
+  if(ok)return ships}return null}
+function bsNear(c,occ){const r=Math.floor(c/BSN),q=c%BSN;for(let dr=-1;dr<=1;dr++)for(let dq=-1;dq<=1;dq++){const rr=r+dr,qq=q+dq;if(rr>=0&&qq>=0&&rr<BSN&&qq<BSN&&occ.has(rr*BSN+qq))return true}return false}
+function bsPlace(done,title){
+  let ships=bsRandom(),sel=-1;
+  const draw=()=>{const own={};ships.forEach((s,k)=>s.forEach(c=>own[c]=k));
+    screen(`${topBar('')}<h1 style="font-size:22px">⚓ ${esc(title||"Розстав кораблі")}</h1>
+    <p class="s">Кораблі: 1 трипалубний, 2 двопалубні, 3 однопалубні. Вони не можуть торкатися. ${sel>=0?"<b>Натисни порожню клітинку, куди перенести корабель, або «Повернути».</b>":"Натисни корабель, щоб перенести його, або «Перемішати»."}</p>
+    ${bsGrid(i=>own[i]!=null?{cls:"ship"+(own[i]===sel?" sel":""),can:true}:{can:sel>=0},false,true)}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="cta ghost" id="bmix">🔀 Перемішати</button><button class="cta ghost" id="brot"${sel<0||ships[sel].length<2?" disabled":""}>↻ Повернути</button></div>
+    <button class="cta" id="bok">Готово ✓</button>`,gamesMenu);
+    wireBack(gamesMenu);$('bmix').onclick=()=>{ships=bsRandom();sel=-1;draw()};
+    $('brot').onclick=()=>{const s=ships[sel],a=s[0],h=s.length>1&&s[1]-s[0]===1;const n=s.map((_,j)=>h?a+j*BSN:a+j);if(bsFits(n,sel,ships)){ships[sel]=n;draw()}else alertBox("Тут повернути не вийде — заважає край поля або інший корабель.")};
+    $('bok').onclick=()=>done(ships);
+    app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=+b.dataset.c;if(own[c]!=null){sel=own[c]===sel?-1:own[c];return draw()}
+      if(sel<0)return;const s=ships[sel],h=s.length>1&&s[1]-s[0]===1,n=s.map((_,j)=>h?c+j:c+j*BSN);
+      if(h&&Math.floor(n[n.length-1]/BSN)!==Math.floor(c/BSN)||n[n.length-1]>=BSN*BSN||!bsFits(n,sel,ships)){shake(b);return}ships[sel]=n;sel=-1;draw()});
+  };draw();
+}
+function bsFits(cells,skip,ships){if(cells.some(c=>c<0||c>=BSN*BSN))return false;const r0=Math.floor(cells[0]/BSN);
+  const horiz=cells.length>1&&cells[1]-cells[0]===1;if(horiz&&cells.some(c=>Math.floor(c/BSN)!==r0))return false;
+  const occ=new Set(ships.flatMap((s,k)=>k===skip?[]:s));return !cells.some(c=>bsNear(c,occ))}
+
+/* --- хрестики-нолики без інтернету: з комп'ютером або вдвох --- */
+function tttWinner(b){const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];for(const[a,c,d]of L)if(b[a]&&b[a]===b[c]&&b[a]===b[d])return b[a];return b.every(x=>x)?"draw":""}
+function tttAiMove(b){const free=b.map((x,i)=>x?-1:i).filter(i=>i>=0);
+  const tryW=m=>free.find(i=>{const t=b.slice();t[i]=m;return tttWinner(t)===m});
+  let c=tryW("O");if(c!=null)return c;c=tryW("X");if(c!=null&&Math.random()<.85)return c;   // інколи «помиляється», щоб дитина могла виграти
+  if(!b[4]&&Math.random()<.7)return 4;const cor=[0,2,6,8].filter(i=>!b[i]);if(cor.length&&Math.random()<.6)return cor[Math.floor(Math.random()*cor.length)];
+  return free[Math.floor(Math.random()*free.length)]}
+function tttLocal(mode){
+  let b=Array(9).fill(""),turn="X",fin="",first=mode==="ai"&&Math.random()<.5?"O":"X";turn=first;
+  const W=gStats();
+  const draw=()=>{const who=mode==="ai"?(turn==="X"?"Твій хід (✕)":"Комп'ютер думає…"):(turn==="X"?"Хід ✕":"Хід ○");
+    const sub=fin?(fin==="draw"?"Нічия 🤝":mode==="ai"?(fin==="X"?"Ти переміг — три ✕ в ряд! 🏆":"Комп'ютер склав три ○ в ряд 🤖 Спробуй ще!"):(fin==="X"?"Переміг ✕ 🏆":"Переміг ○ 🏆")):who;
+    screen(`${topBar(`<span class="pill">${mode==="ai"?"🤖":"👫"}</span>`)}<h1 style="font-size:22px">❌⭕ ${mode==="ai"?"Хрестики-нолики з комп'ютером":"Хрестики-нолики вдвох"}</h1>
+    <p class="t" style="margin:0">${sub}</p>${tttBoardHtml(b,!fin&&(mode==="two"||turn==="X"))}
+    ${fin?`<button class="cta" id="tag">Ще раз</button><button class="cta ghost" id="tbk">До ігор</button>`:''}`,gamesMenu);
+    wireBack(gamesMenu);
+    if(fin){$('tag').onclick=()=>tttLocal(mode);$('tbk').onclick=gamesMenu}
+    app.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>move(+x.dataset.c));
+  };
+  const end=()=>{fin=tttWinner(b);if(!fin)return false;
+    if(mode==="ai"){W.ttt[fin==="X"?"w":fin==="draw"?"d":"l"]++;save();if(fin==="X"){confetti();say("Перемога!")}}else if(fin!=="draw")confetti();return true};
+  const move=c=>{if(fin||b[c])return;b[c]=turn;if(!end()){turn=turn==="X"?"O":"X"}draw();
+    if(mode==="ai"&&!fin&&turn==="O")setTimeout(ai,600)};
+  const ai=()=>{if(fin||!app.querySelector('.ttt'))return;b[tttAiMove(b)]="O";if(!end())turn="X";draw()};
+  draw();if(mode==="ai"&&turn==="O")setTimeout(ai,700);
+}
+
+/* --- морський бій з комп'ютером --- */
+function bsAi(myShips){
+  const opShips=bsRandom(),me={},op={},sunkOp=[],sunkMe=[];let turn=Math.random()<.5?"me":"ai",fin="",busy=false,last="",hunt=[];
+  const W=gStats();
+  const shoot=(shots,ships,sunk,c)=>{const s=ships.find(x=>x.includes(c));if(!s){shots[c]="m";return "m"}shots[c]="h";
+    if(s.every(x=>shots[x])){s.forEach(x=>shots[x]="s");sunk.push(s);
+      s.forEach(x=>{const r=Math.floor(x/BSN),q=x%BSN;for(let dr=-1;dr<=1;dr++)for(let dq=-1;dq<=1;dq++){const rr=r+dr,qq=q+dq;if(rr>=0&&qq>=0&&rr<BSN&&qq<BSN&&!shots[rr*BSN+qq])shots[rr*BSN+qq]="x"}});return "s"}return "h"};
+  const view=()=>({type:"bs",me:"a",status:fin?"done":"active",turn:turn==="me"?"a":"b",shots:{me,op},myShips,sunkOp,opShips:fin?opShips:null});
+  const draw=()=>{const sub=fin?(fin==="me"?"Ти переміг! 🏆":"Цього разу переміг комп'ютер 🤖"):turn==="me"?"<b>Твій хід!</b> "+last:"Комп'ютер стріляє… "+last;
+    screen(`${topBar('<span class="pill">🤖</span>')}<h1 style="font-size:22px" id="bsai-scr">⚓ Морський бій з комп'ютером</h1><p class="t" style="margin:0">${sub}</p>
+    ${bsBoardsHtml(view(),!fin&&turn==="me"&&!busy)}${fin?`<button class="cta" id="bag">Ще раз</button><button class="cta ghost" id="bbk">До ігор</button>`:''}`,gamesMenu);
+    wireBack(gamesMenu);if(fin){$('bag').onclick=()=>bsPlace(s=>bsAi(s));$('bbk').onclick=gamesMenu}
+    app.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{if(fin||turn!=="me"||busy)return;const c=+x.dataset.c;if(me[c])return;
+      const r=shoot(me,opShips,sunkOp,c);last=r==="s"?"Потопив корабель! 🔥":r==="h"?"Влучив! 💥":"Мимо.";say(r==="s"?"Потопив корабель!":r==="h"?"Влучив!":"Мимо");
+      if(sunkOp.length===opShips.length){fin="me";W.bs.w++;save();confetti();say("Перемога!")}else if(r==="m"){turn="ai";setTimeout(ai,900)}draw()});
+  };
+  const aiPick=()=>{hunt=hunt.filter(c=>!op[c]);
+    const hits=Object.keys(op).filter(k=>op[k]==="h").map(Number);
+    if(hits.length){const cand=[];const hz=hits.length>1&&Math.floor(hits[0]/BSN)===Math.floor(hits[1]/BSN),vt=hits.length>1&&!hz;
+      hits.forEach(h=>{const r=Math.floor(h/BSN),q=h%BSN;[[0,1],[0,-1],[1,0],[-1,0]].forEach(([dr,dq])=>{if(hz&&dr)return;if(vt&&dq)return;const rr=r+dr,qq=q+dq,k=rr*BSN+qq;if(rr>=0&&qq>=0&&rr<BSN&&qq<BSN&&!op[k])cand.push(k)})});
+      if(cand.length)return cand[Math.floor(Math.random()*cand.length)]}
+    const free=[...Array(BSN*BSN).keys()].filter(c=>!op[c]);return free[Math.floor(Math.random()*free.length)]};
+  const ai=()=>{if(fin||!$('bsai-scr'))return;const c=aiPick(),r=shoot(op,myShips,sunkMe,c);
+    last=`(${COLL[c%BSN]}${Math.floor(c/BSN)+1}: ${r==="s"?"потопив твій корабель":r==="h"?"влучив":"мимо"})`;
+    if(sunkMe.length===myShips.length){fin="ai";W.bs.l++;save()}else if(r==="m")turn="me";else setTimeout(ai,900);draw()};
+  draw();if(turn==="ai")setTimeout(ai,900);
+}
+
+function warmRow(){
+  const d=P.warm[today()];
+  return `<button class="row" id="wrm"><span class="ic" style="background:var(--sun);color:var(--sun-ink)">☀️</span><span class="grow"><span class="t">Розминка дня</span><span class="topics">${d!=null?`Сьогодні вже зроблено ${starStr(d)} · можна ще раз`:"5 питань із минулих тижнів, щоб нічого не забулося"}</span></span>${d!=null?'<span class="stars">✓</span>':'<span aria-hidden="true">›</span>'}</button>`;
+}
+function warmup(){
+  const go=()=>{ctx=null;const pool=warmPool();startPool(pool,pool.length,"warm",home,go);ctx.warm=true};go();
+}
+/* ---------- Спільна ціль класу на тиждень ---------- */
+function goalData(){
+  if(!P.lb||!P.lb.players||P.profile.test)return null;
+  const wk=weekId(),me=P.profile.id;
+  const others=P.lb.players.filter(r=>r.id!==me&&String(r.cls)!=="TEST");
+  const kids=others.filter(r=>(+r.xp||0)>0).length+1;
+  const sum=others.reduce((a,r)=>a+(String(r.wk||"").replace(/^'/,"").slice(0,10)===wk?(+r.ws||0):0),0)+(P.wk===wk?P.ws:0);
+  return {wk,sum,goal:Math.max(30,kids*10),kids};
+}
+function goalHtml(){
+  const g=goalData();if(!g)return "";
+  const done=g.sum>=g.goal,pc=Math.min(100,Math.round(g.sum/g.goal*100));
+  return `<div class="row" style="cursor:default"><span class="ic" style="background:var(--good-soft);color:var(--good)">${done?classSticker(g.wk):"🤝"}</span><span class="grow"><span class="t">${done?"Клас виконав ціль тижня! 🎉":"Ціль класу на тиждень"}</span>
+    <span class="topics">Разом: ${g.sum} з ${g.goal} ★${done?(P.cg[g.wk]?" · наліпка класу вже в колекції":P.wk===g.wk&&P.ws>0?"":" · набери хоч 1 зірку, щоб отримати наліпку класу"):" · кожна твоя зірка допомагає"}</span>
+    <span class="xpbar" style="display:block;margin-top:6px"><i style="width:${pc}%;background:var(--good)"></i></span></span></div>`;
+}
+function checkGoal(){
+  const g=goalData();if(!g)return;
+  if(g.sum>=g.goal&&!P.cg[g.wk]&&P.wk===g.wk&&P.ws>=1){P.cg[g.wk]=classSticker(g.wk);save()}
+  if(!P.cg[g.wk]||P.cgShown===g.wk)return;
+  const st=P.cg[g.wk];let tries=0;
+  const show=()=>{if(!onHome)return;if(document.querySelector('.modal,.hsplash')){if(++tries<40)setTimeout(show,1500);return}
+    P.cgShown=g.wk;save();
+    const m=document.createElement('div');m.className='modal';
+    m.innerHTML=`<div><p class="t" style="font-size:15px;color:var(--muted)">ЦІЛЬ КЛАСУ ВИКОНАНО!</p><div class="bigstar" style="font-size:72px">${st}</div><h1>Ви молодці!</h1><p class="s">Увесь клас разом набрав ${g.sum} зірок за тиждень. Це наліпка класу — вона вже у твоїй колекції.</p><button class="cta" id="cgok">Ура!</button></div>`;
+    document.body.appendChild(m);if(!REDUCED)confetti();say("Ціль класу виконано!");m.querySelector('#cgok').onclick=()=>m.remove()};
+  setTimeout(show,700);
+}
+function termScreen(t){
+  const subs=[...new Set(DB.weeks.filter(w=>t.weeks.includes(w.id)).flatMap(w=>Object.keys(w.subjects)))];
+  screen(`${topBar()}<div><h1>Контрольна: ${esc(t.name)}</h1><p class="s">${t.weeks.length} тижнів · 15 випадкових питань щоразу</p></div>
+  ${subs.map(k=>`<button class="row" data-k="${k}"><span class="ic">${(SUBJ_STYLE[k]||SUBJ_STYLE.m).ic}</span><span class="grow"><span class="t">${esc(subjName(k))}</span></span><span class="stars">${starStr(P.best["term:"+t.id+"/"+k]||0)}</span></button>`).join('')}
+  <button class="row" data-k="*"><span class="ic" style="background:var(--bad-soft);color:var(--bad)">🎯</span><span class="grow"><span class="t">Усі предмети разом</span></span><span class="stars">${starStr(P.best["term:"+t.id+"/*"]||0)}</span></button>`,home);
+  wireBack(home);
+  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+    const go=()=>startPool(allQ((w,kk)=>t.weeks.includes(w.id)&&(k==="*"||kk===k)),15,"term:"+t.id+"/"+k,()=>termScreen(t),go);go()});
+}
+function topicSubjects(){
+  const subs=[...new Set(DB.weeks.flatMap(w=>Object.keys(w.subjects)))];
+  screen(`${topBar()}<div><h1>Теми</h1><p class="s">Обери предмет, а потім тему</p></div>
+  ${subs.map(k=>`<button class="row" data-k="${k}"><span class="ic">${(SUBJ_STYLE[k]||SUBJ_STYLE.m).ic}</span><span class="grow"><span class="t">${esc(subjName(k))}</span></span><span aria-hidden="true">›</span></button>`).join('')}`,home);
+  wireBack(home);
+  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>topicList(b.dataset.k));
+}
+function topicList(k){
+  const map=new Map();DB.weeks.forEach(w=>{const s=w.subjects[k];if(!s)return;s.questions.forEach(q=>{if(!q.tag)return;const t=map.get(q.tag)||{n:0,weeks:new Set()};t.n++;t.weeks.add(w.id);map.set(q.tag,t)})});
+  const tags=[...map.entries()].filter(([,t])=>t.n>=4).sort((a,b)=>b[1].n-a[1].n);
+  screen(`${topBar()}<h1>${esc(subjName(k))}</h1>
+  <div class="list2">${tags.length?tags.map(([tag,t],i)=>`<button class="row" data-i="${i}"><span class="grow"><span class="t">${esc(tag)}</span><span class="topics">${t.n} питань${((DB.notes||{})[k]||{})[tag]?' · 📖 є правило':''}</span></span><span class="stars">${starStr(P.best["topic:"+k+"/"+tag]||0)}</span></button>`).join(''):'<p class="s">Теми з\'являться після наступного оновлення.</p>'}</div>`,topicSubjects);
+  wireBack(topicSubjects);
+  app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>topicPage(k,tags[+b.dataset.i][0]));
+}
+function topicPage(k,tag){
+  const notes=((DB.notes||{})[k]||{})[tag]||[];
+  const go=()=>startPool(allQ((w,kk,q)=>kk===k&&q.tag===tag),PER_ROUND,"topic:"+k+"/"+tag,()=>topicPage(k,tag),go);
+  if(!notes.length)return go();
+  screen(`${topBar('')}<div><p class="s">${esc(subjName(k))}</p><h1>${esc(tag)}</h1></div>
+  <h3>📖 Повторимо</h3>${notes.map(x=>`<div class="note">${esc(x)}</div>`).join('')}
+  <div style="display:grid;gap:10px;margin-top:auto"><button class="cta" id="go">Перевірити себе ›</button><button class="cta ghost" id="rd">🔊 Прочитати вголос</button></div>`,()=>topicList(k));
+  wireBack(()=>topicList(k));
+  $('go').onclick=go;$('rd').onclick=()=>say(notes.join(". ").replace(/\p{Extended_Pictographic}/gu,""));
+}
+
+function header(){return `<div class="top"><button class="back" id="bk" aria-label="Вийти">✕</button><div class="prog">${round.map((_,i)=>`<i class="${i<qi?(results[i]?'d':'x'):i===qi?'c':''}"></i>`).join('')}</div><button class="speak" id="sp" aria-label="Озвучити питання">🔊</button></div>`}
+function question(){
+  const x=round[qi];firstTry=true;let body="";
+  if(x.type==="count"){const order=shuffle(x.o.map((o,i)=>i));body=`<div class="things" aria-label="${x.n} предметів">${Array.from({length:x.n},(_,i)=>`<span style="animation-delay:${i*.05}s">${esc(x.item)}</span>`).join('')}</div><div class="grid3">${order.map(i=>`<button class="opt" data-i="${i}">${esc(x.o[i])}</button>`).join('')}</div>`}
+  if(x.type==="pick"){const order=shuffle(x.o.map((o,i)=>i));const long=x.o.some(o=>o.length>14);body=`<div class="${long?'opts':'grid2'}">${order.map(i=>`<button class="opt" data-i="${i}">${esc(x.o[i])}</button>`).join('')}</div>`}
+  if(x.type==="tf")body=`<div class="grid2"><button class="opt" data-v="1" style="padding:20px 8px">👍<br>Правда</button><button class="opt" data-v="0" style="padding:20px 8px">👎<br>Ні</button></div>`;
+  if(x.type==="word"){const emo=/^\p{Extended_Pictographic}/u.test(x.hint||"");body=`${x.hint?`<div class="hint ${emo&&x.hint.length<=4?'big':''}">${esc(x.hint)}</div>`:''}<div class="slots">${[...x.w].map(()=>`<div class="slot"></div>`).join('')}</div><div class="letters">${shuffle(x.l).map(c=>`<button class="letter">${esc(c)}</button>`).join('')}</div>`}
+  if(x.type==="pairs"){const right=shuffle(x.p.map(p=>p[1]));body=`<div class="grid2"><div style="display:grid;gap:8px">${x.p.map((p,i)=>`<button class="opt pair" data-a="${i}">${esc(p[0])}</button>`).join('')}</div><div style="display:grid;gap:8px">${right.map(r=>`<button class="opt pair" data-b="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>`}
+  screen(header()+`<div class="qwrap"><h2>${esc(x.q)}</h2>${body}<div class="fb" id="fb"></div></div>`,ctx.back);
+  $('bk').onclick=ctx.back;
+  $('sp').onclick=()=>say(x.q+(x.type==="pick"?". "+x.o.join(", "):""));
+  const fb=$('fb');
+  const finish=()=>{
+    results[qi]=firstTry;if(firstTry){score++}else{P.misses.unshift({w:x._w,k:x._k,q:x.q,a:answerText(x),d:today()});P.misses=P.misses.slice(0,40)}
+    if(firstTry){fb.innerHTML=`<span class="bigstar">★</span><span style="color:var(--good)">${PRAISE[Math.floor(Math.random()*PRAISE.length)]} +10 ✨</span>`;say("Молодець!");setTimeout(advance,1300)}
+    else{fb.innerHTML=`<span style="color:var(--good)">Правильно! +3 ✨</span><span class="ex">${esc(x.explain||"")}</span><button class="cta" id="nx">Далі</button>`;$('nx').onclick=advance}
+  };
+  const miss=(el,msg)=>{firstTry=false;wiggle(el);fb.innerHTML=`<span style="color:var(--bad)">${msg}</span>`};
+  if(x.type==="count"||x.type==="pick"){
+    app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
+      if(+b.dataset.i===x.a){app.querySelectorAll('[data-i]').forEach(z=>z.onclick=null);b.classList.add('ok');finish()}
+      else{b.classList.add('no');b.onclick=null;miss(b,"Спробуй ще раз!")}})}
+  if(x.type==="tf"){
+    app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
+      if((b.dataset.v==="1")===x.a){app.querySelectorAll('[data-v]').forEach(z=>z.onclick=null);b.classList.add('ok');finish()}
+      else{b.classList.add('no');b.onclick=null;miss(b,"Ой, подумай ще!")}})}
+  if(x.type==="word"){
+    let pos=0;const slots=app.querySelectorAll('.slot');
+    app.querySelectorAll('.letter').forEach(b=>b.onclick=()=>{
+      if(pos>=x.w.length)return;
+      if(b.textContent===x.w[pos]){slots[pos].textContent=b.textContent;slots[pos].classList.add('f');b.disabled=true;pos++;if(pos===x.w.length)finish()}
+      else miss(b,"Шукай іншу букву")})}
+  if(x.type==="pairs"){
+    let selA=null,left=x.p.length;
+    app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{if(b.classList.contains('done'))return;app.querySelectorAll('[data-a]').forEach(z=>z.classList.remove('sel'));b.classList.add('sel');selA=b});
+    app.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{
+      if(b.classList.contains('done'))return;
+      if(!selA){wiggle(b);fb.innerHTML=`<span style="color:var(--muted)">Спочатку натисни картку зліва</span>`;return}
+      if(x.p[+selA.dataset.a][1]===b.dataset.b){selA.classList.remove('sel');selA.classList.add('ok','done');b.classList.add('ok','done');selA=null;fb.innerHTML="";if(--left===0)finish()}
+      else miss(b,"Ця пара не підходить")})}
+}
+function answerText(x){if(x.type==="pick"||x.type==="count")return x.o[x.a];if(x.type==="tf")return x.a?"Правда":"Ні";if(x.type==="word")return x.w;return x.p.map(p=>p[0]+" — "+p[1]).join("; ")}
+function advance(){qi++;qi<round.length?question():result()}
+
+function result(){
+  const n=round.length,pc=score/n,st=pc>=.9?3:pc>=.7?2:pc>=.4?1:0;
+  const lvlBefore=levelOf(P.xp);
+  let gained=0;
+  round.forEach((q,i)=>{const g=results[i]?10:3;gained+=g;
+    const lg=P.log[q._k]||{ok:0,all:0};lg.all++;if(results[i])lg.ok++;P.log[q._k]=lg;
+    const sx=P.sx[q._k]||{xp:0};sx.xp+=g;P.sx[q._k]=sx});
+  const bonus=st*5;gained+=bonus;
+  P.xp+=gained;P.stars+=score;P.best[ctx.key]=Math.max(P.best[ctx.key]||0,st);markDay();P.learnDay=today();
+  const wk=weekId();if(P.wk!==wk){P.wk=wk;P.ws=0}P.ws+=score;
+  const wl=P.wl[wk]||(P.wl[wk]={all:0,ok:0,s:{},t:{}});wl.st=(wl.st||0)+score;
+  round.forEach((q,i)=>{const ok=!!results[i];wl.all++;if(ok)wl.ok++;
+    if(q._k){const a=wl.s[q._k]||(wl.s[q._k]={all:0,ok:0});a.all++;if(ok)a.ok++;
+      if(q.tag){const tk=q._k+"|"+q.tag,b=wl.t[tk]||(wl.t[tk]={all:0,ok:0});b.all++;if(ok)b.ok++}}
+    if(ctx.ev||!q._k)return;
+    const id=qid(q),j=P.mq.findIndex(m=>m.id===id);
+    if(!ok){if(j>=0)P.mq[j].n=0;else P.mq.unshift({id,n:0,q:Object.assign({},q)})}
+    else if(j>=0&&++P.mq[j].n>=2)P.mq.splice(j,1)});
+  P.mq=P.mq.slice(0,60);
+  Object.keys(P.wl).sort().slice(0,-6).forEach(k=>delete P.wl[k]);
+  if(ctx.warm)P.warm[today()]=Math.max(P.warm[today()]||0,st);
+  Object.keys(P.warm).sort().slice(0,-30).forEach(k=>delete P.warm[k]);
+  let newS=null,special=false,albDone=null,goldS=null;
+  if(ctx.ev){if(st>=2&&!P.hst[ctx.ev.id]){P.hst[ctx.ev.id]=today();newS=ctx.ev.sticker;special=true}}
+  else if(st>=2&&albumNow()){const A=albumNow(),i0=albumIdx(),free=A.l.filter(s=>!P.stickers.includes(s));newS=free[Math.floor(Math.random()*free.length)];P.stickers.push(newS);
+    if(!albumNow()||albumIdx()!==i0)albDone=A}
+  if(!ctx.ev&&score===n&&n>=5&&Math.random()<.3){if(!Array.isArray(P.gold))P.gold=[];const gf=GOLD.filter(g=>!P.gold.includes(g));if(gf.length){goldS=gf[Math.floor(Math.random()*gf.length)];P.gold.push(goldS)}}
+  save();sync();if(st>=2)confetti();
+  const lvlAfter=levelOf(P.xp);
+  say(st===3?"Неймовірно!":st===2?"Гарна робота!":"Спробуй ще раз, у тебе вийде!");
+  screen(`<div style="text-align:center;padding-top:10px;display:grid;gap:8px;justify-items:center">
+    <div>${[0,1,2].map(i=>`<span class="bigstar" style="font-size:52px;animation-delay:${i*.2}s;${i<st?'':'color:var(--line)'}">★</span>`).join('')}</div>
+    <h1>${st===3?"Неймовірно!":st===2?"Гарна робота!":"Непогано, спробуй ще!"}</h1>
+    <p class="s">З першої спроби: ${score} з ${n}</p>
+    ${heroHtml(120,true)}
+    <p class="t">+${gained} досвіду ✨</p></div>
+  ${goldS?`<div class="reward" style="background:linear-gradient(120deg,#FFE27A,#FFC53D);color:#5A3E00">🌟 Рідкісна золота наліпка — за тест без жодної помилки!<br><span class="bigstar" style="font-size:60px">${goldS}</span></div>`:""}${albDone?`<div class="reward">🎉 Альбом «${esc(albDone.n)}» зібрано повністю!${albumNow()?`<br>Відкрито новий альбом: ${albumNow().e} «${esc(albumNow().n)}»`:"<br>Ти зібрав усі альбоми — ти справжній колекціонер!"}</div>`:""}${newS?`<div class="reward">${special?"Особлива святкова наліпка!":"Нова наліпка!"}<br><span class="bigstar" style="font-size:60px">${newS}</span></div>`:st<2?`<div class="reward">Набери 2 зірки, щоб отримати ${ctx.ev?"святкову ":""}наліпку</div>`:''}
+  <div style="display:grid;gap:10px;margin-top:auto"><button class="cta" id="ag">Ще раз</button><button class="cta ghost" id="hm">Назад</button></div>`,ctx.back);
+  $('ag').onclick=ctx.again;$('hm').onclick=ctx.back;
+  if(lvlAfter>lvlBefore)setTimeout(()=>levelUp(lvlBefore,lvlAfter),900);
+}
+function levelUp(a,b){
+  const got=[];for(let l=a+1;l<=b;l++)got.push(...unlocksAt(P.profile.world,l));
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div><p class="t" style="font-size:15px;color:var(--muted)">НОВИЙ РІВЕНЬ!</p>${heroHtml(150,true)}<h1>Рівень ${b}</h1>${got.length?`<p class="t">Відкрито:<br>${got.map(esc).join('<br>')}</p>`:'<p class="s">Так тримати — нові речі вже близько!</p>'}<button class="cta" id="lvok">Ура!</button></div>`;
+  document.body.appendChild(m);confetti();say("Новий рівень!");
+  m.querySelector('#lvok').onclick=()=>m.remove();
+}
+
+function board(tab){
+  const subs=[...new Set(DB.weeks.flatMap(w=>Object.keys(w.subjects)))];
+  const tabs=[["all","Загальний"],...subs.map(k=>[k,SUBJ_SHORT[k]||subjName(k)])];
+  const render=(data,note)=>{
+    let rows=(data&&data.players||[]).slice();
+    const key=tab==="all"?"xp":tab;
+    rows.forEach(r=>r._v=+r[key]||0);
+    if(P.profile.test&&!rows.some(r=>r.id===P.profile.id)){const me=payload();me._v=+me[key]||0;rows.push(me)}
+    rows=rows.filter(r=>r._v>0||r.id===P.profile.id).sort((a,b)=>b._v-a._v);
+    screen(`${topBar('')}<div><h1>🏆 Рейтинг ${esc(normCls(P.profile.cls))}</h1><p class="s">${tab==="all"?"Досвід за всі предмети":"Досвід з предмета: "+esc(subjName(tab))}</p></div>
+    <div class="tabs" role="tablist">${tabs.map(([k,n])=>`<button role="tab" class="${k===tab?'on':''}" data-t="${k}">${esc(n)}</button>`).join('')}</div>
+    ${note?`<p class="s">${note}</p>`:''}
+    <div class="lb list2">${rows.length?(()=>{let rk=0;return rows.map((r)=>{const me=r.id===P.profile.id;const isT=me&&P.profile.test;const i=rk;if(!isT)rk++;const medal=isT?"🧪":["🥇","🥈","🥉"][i];const acc=tab==="all"?"":` · ${+r[tab+"p"]||0}% з 1-ї спроби`;
+      return `<div class="lbr${me?' me':''}"><span class="n">${medal||i+1}</span><span class="f">${esc(r.face||"⭐")}${onDot(r.id)}</span><span class="grow"><span class="t" style="display:block;line-height:1.25">${esc(me?(r.first||"")+" "+(r.last||""):sn(r.first,r.last))}${me?(P.profile.test?" (тест, не в рейтингу)":" (це ти)"):""}</span><span class="s"><span class="pts" style="display:block;text-align:left">${r._v} ✨</span>Рівень ${+r.lvl||1}${acc}</span></span>${me?'':`<button class="mini" data-to="${esc(r.id)}" aria-label="Привітати">💌</button>`}</div>`}).join('')})():'<p class="s">Поки що нікого немає. Пройди тест першим!</p>'}</div>
+    <div class="foot"><button class="link" id="rf">Оновити</button></div>`,home);
+    wireBack(home);
+    app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render(data,note)});
+    $('rf').onclick=()=>board(tab);
+    app.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>greetModal(rows.find(r=>r.id===b.dataset.to)));
+  };
+  const mine={players:[payload()]};
+  if(!(P.cfg&&P.cfg.lb)){render(mine,"Рейтинг класу скоро запрацює. Поки тут лише твій результат.");return}
+  render(P.lb||mine,"Завантажую…");
+  sync().then(fetchBoard).then(d=>{if(backFn===home&&app.querySelector('.lb'))render(d,"")}).catch(()=>{if(backFn===home&&app.querySelector('.lb'))render(P.lb||mine,"Немає інтернету — показую останній збережений рейтинг.")});
+}
+
+function collection(){
+  screen(`${topBar()}<div><h1>Моя колекція</h1><p class="s">Проходь тести на 2–3 зірки, щоб відкрити всі наліпки</p></div>
+  ${ALBUMS.map((A,i)=>{const got=A.l.filter(x=>P.stickers.includes(x)).length,open=i<=albumIdx();
+    return `<h3>${A.e} Альбом ${i+1}: ${esc(A.n)} <span class="s" style="font-weight:600">${open?`${got} з ${A.l.length}`:""}</span></h3>`+(open?`<div class="coll">${A.l.map(s=>P.stickers.includes(s)?`<div>${s}</div>`:`<div class="x">?</div>`).join('')}</div>`:`<p class="s" style="margin-top:-8px">🔒 Відкриється, коли збереш альбом «${esc(ALBUMS[i-1].n)}»</p>`)}).join('')}
+  <h3>🌟 Золоті наліпки</h3><p class="s" style="margin-top:-8px">Рідкісні: інколи даються за тест без жодної помилки</p>
+  <div class="coll">${GOLD.map(g=>(P.gold||[]).includes(g)?`<div style="background:linear-gradient(135deg,#FFE27A,#FFC53D)">${g}</div>`:`<div class="x">?</div>`).join('')}</div>
+  ${Object.keys(P.cg||{}).length?`<h3>Наліпки класу</h3><p class="s" style="margin-top:-8px">За спільні цілі тижня</p><div class="coll">${Object.entries(P.cg).sort().map(([wk,s])=>`<div title="Тиждень з ${esc(wk.slice(8,10)+"."+wk.slice(5,7))}">${s}</div>`).join('')}</div>`:''}
+  <h3>Святкові наліпки</h3><p class="s" style="margin-top:-8px">Їх можна отримати лише в день свята — за святковий тест</p>
+  <div class="coll">${(DB.holidays||[]).filter(h=>h.kind==="holiday").map(h=>P.hst[h.id]?`<div title="${esc(h.name)}">${h.sticker}</div>`:`<div class="x" title="${esc(h.name)}">?<small>${h.d?h.d[0].split("-").reverse().join("."):"травень"}</small></div>`).join('')}</div>`,home);
+  wireBack(home);
+}
+function weekSummary(wk){
+  const end=(()=>{const d=new Date(wk);d.setDate(d.getDate()+7);return dkey(d)})();
+  const w=P.wl[wk]||{all:0,ok:0,s:{},t:{},st:0},days=P.days.filter(d=>d>=wk&&d<end).length;
+  const fd=x=>x.slice(8,10)+"."+x.slice(5,7),last=(()=>{const d=new Date(end);d.setDate(d.getDate()-1);return dkey(d)})();
+  if(!w.all&&!days)return `<p class="s">${fd(wk)}–${fd(last)}: цього тижня занять не було.</p>`;
+  const weak=Object.entries(w.t||{}).filter(([,v])=>v.all>=2&&v.ok/v.all<.8).sort((a,b)=>a[1].ok/a[1].all-b[1].ok/b[1].all).slice(0,3);
+  const good=Object.entries(w.t||{}).filter(([,v])=>v.all>=3&&v.ok===v.all).slice(0,3);
+  return `<p class="s">${fd(wk)}–${fd(last)}</p>
+  <div><div class="stat"><span>Днів занять</span><b>${days} з 7</b></div><div class="stat"><span>Зірок зароблено</span><b>★ ${w.st||0}</b></div>
+  <div class="stat"><span>Відповідей</span><b>${w.all}</b></div><div class="stat"><span>З першої спроби</span><b>${w.all?Math.round(w.ok/w.all*100)+"%":"—"}</b></div></div>
+  ${Object.entries(w.s||{}).map(([k,v])=>{const p=Math.round(v.ok/v.all*100);return `<div><div style="display:flex;justify-content:space-between"><span class="t">${esc(subjName(k))}</span><span>${p}% · ${v.all} відп.</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('')}
+  <div class="note"><b>Варто повторити:</b> ${weak.length?weak.map(([k,v])=>`${esc(k.split("|")[1])} (${esc(subjName(k.split("|")[0]))}, ${Math.round(v.ok/v.all*100)}%)`).join("; "):"усе добре — помилок майже немає 👍"}</div>
+  ${good.length?`<div class="note"><b>Добре виходить:</b> ${good.map(([k])=>esc(k.split("|")[1])).join("; ")}</div>`:''}`;
+}
+let sumWeek=0;
+function parents(){
+  const names={};DB.weeks.forEach(w=>Object.entries(w.subjects).forEach(([k,s])=>names[k]=s.name));
+  const total=Object.values(P.log).reduce((a,l)=>a+l.all,0);
+  screen(`${topBar('')}<div><h1>Для батьків</h1><p class="s">Питання оновлено ${esc(String(DB.updated).replace("T"," о "))} · версія ${APP_VERSION} · автор додатку: BSA</p></div>
+  <div><div class="stat"><span>Учень</span><b>${esc(fullName(P.profile))}, ${esc(clsLabel(P.profile))}</b></div><div class="stat"><span>Днів занять</span><b>${P.days.length}</b></div><div class="stat"><span>Відповідей усього</span><b>${total}</b></div><div class="stat"><span>Рівень героя</span><b>${levelOf(P.xp)}</b></div></div>
+  <h3>📅 Підсумок тижня</h3>
+  <div class="grid2"><button class="cta ${sumWeek?'ghost':''}" id="sw0" style="padding:10px">Цей тиждень</button><button class="cta ${sumWeek?'':'ghost'}" id="sw1" style="padding:10px">Минулий</button></div>
+  ${weekSummary((()=>{const d=new Date(weekId());d.setDate(d.getDate()-7*sumWeek);return dkey(d)})())}
+  ${P.mq.length?`<p class="s">У «Роботі над помилками» зараз ${P.mq.length} ${plural(P.mq.length,"питання","питання","питань")}.</p>`:''}
+  <h3>За весь час: правильно з першої спроби</h3>
+  ${Object.keys(names).map(k=>{const p=pct(P.log[k]);return `<div><div style="display:flex;justify-content:space-between"><span class="t">${esc(names[k])}</span><span>${(P.log[k]||{}).all?p+"%":"—"}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('')}
+  <h3>Останні помилки</h3>
+  ${P.misses.length?P.misses.slice(0,12).map(m=>`<div class="miss">${esc(m.q)}<br>Відповідь: <b>${esc(m.a)}</b></div>`).join(''):'<p class="s">Поки що помилок немає.</p>'}
+  <p class="s">Прогрес зберігається на цьому пристрої, а його резервна копія — на сервері. На новому телефоні введіть те саме ім'я, прізвище й клас — додаток запропонує відновити прогрес. В рейтинг класу потрапляють ім'я, прізвище, клас і бали.</p>
+  ${P.profile.test?`<h3>🧪 Тестовий режим</h3>
+  <button class="row" id="sts"><span class="ic">📊</span><span class="grow"><span class="t">Статистика додатку</span><span class="topics">Скільки дітей користуються, як часто і скільки хвилин</span></span><span aria-hidden="true">›</span></button>
+  <button class="row" id="prv"><span class="ic">🎄</span><span class="grow"><span class="t">Переглянути свята</span><span class="topics">${PREVIEW?"Зараз показую: "+esc((DB.holidays.find(h=>h.id===PREVIEW)||{}).name||""):"Як виглядатиме додаток у святкові дні"}</span></span><span aria-hidden="true">›</span></button>`:''}
+`,home);
+  wireBack(home);
+  if($('sts'))$('sts').onclick=()=>statsScreen();
+  $('sw0').onclick=()=>{sumWeek=0;parents()};$('sw1').onclick=()=>{sumWeek=1;parents()};
+  if($('prv'))$('prv').onclick=previewList;
+}
+
+// Статистика використання — лише для тестового режиму, з кодом доступу
+async function statsScreen(){
+  const url=P.cfg&&P.cfg.lb;
+  const ask=(err)=>{screen(`${topBar('')}<div><h1>📊 Статистика</h1><p class="s">Введіть код доступу до статистики (6 цифр).</p></div>
+    <label class="field">Код<input id="sk" inputmode="numeric" maxlength="6" autocomplete="off"></label><p class="err">${err||""}</p>
+    <button class="cta" id="skg">Показати</button>`,parents);wireBack(parents);
+    $('skg').onclick=()=>{P.statsKey=$('sk').value.trim();save();statsScreen()}};
+  if(!P.statsKey){ask();return}
+  screen(`${topBar('')}<h1>📊 Статистика</h1><p class="s">Завантажую…</p>`,parents);wireBack(parents);
+  let d=null;try{d=await getJSON(url+"?t=stats&key="+encodeURIComponent(P.statsKey),20000)}catch(e){}
+  if(backFn!==parents)return;
+  if(!d){screen(`${topBar('')}<h1>📊 Статистика</h1><p class="s">Немає зв'язку із сервером. Спробуйте пізніше.</p>`,parents);wireBack(parents);return}
+  if(!d.ok){delete P.statsKey;save();ask("Код неправильний");return}
+  if(d.kids.some(k=>TEST_NAME.test(String(k.name).split(" ")[0])||TEST_NAME.test(String(k.name).split(" ").slice(-1)[0]))){
+    d.kids=d.kids.filter(k=>{const w=String(k.name).split(" ");return !TEST_NAME.test(w[0])&&!TEST_NAME.test(w[w.length-1])});
+    const sd=d.kids.reduce((a,k)=>a+(+k.days||0),0),wk=(()=>{const x=new Date(d.today);x.setDate(x.getDate()-6);return dkey(x)})();
+    d.total=d.kids.length;d.todayKids=d.kids.filter(k=>k.last===d.today).length;d.weekKids=d.kids.filter(k=>k.last>=wk).length;
+    d.totM=d.kids.reduce((a,k)=>a+(+k.m||0),0);d.avgN=sd?Math.round(d.kids.reduce((a,k)=>a+(+k.n||0),0)/sd*10)/10:0;d.avgM=sd?Math.round(d.totM/sd*10)/10:0}
+  const fd=x=>x?String(x).slice(8,10)+"."+String(x).slice(5,7):"—";
+  const mx=Math.max(1,...d.days.slice(0,14).map(x=>x.m));
+  screen(`${topBar('')}<div><h1>📊 Статистика</h1><p class="s">Оновлено ${esc(new Date(d.at).toLocaleString("uk-UA",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))} · тестовий акаунт не враховується</p></div>
+  <div>${[["Учнів користуються",d.total],["Заходили сьогодні",d.todayKids],["Заходили за 7 днів",d.weekKids],["Запусків на день (на учня)",d.avgN],["Хвилин на день (на учня)",d.avgM],["Хвилин усього",d.totM]].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+  <h3>Учні</h3>
+  ${d.kids.length?d.kids.map(k=>`<div class="miss" style="background:transparent;border:1px solid var(--line);color:inherit"><b>${esc(k.name)}</b> · ${esc(k.cls)} · ${esc(platLabel(k.v))}<br>
+    Днів: ${+k.days} · хв на день: ${k.days?Math.round(k.m/k.days):0} · запусків на день: ${k.days?Math.round(k.n/k.days*10)/10:0}<br>
+    Сьогодні: ${+k.tn} запусків, ${+k.tm} хв · останній раз: ${fd(k.last)}${k.lvl!==""?" · рівень "+esc(k.lvl):""}</div>`).join(''):'<p class="s">Поки що ніхто не заходив.</p>'}
+  <h3>По днях (хвилин усього)</h3>
+  ${d.days.slice(0,14).map(x=>`<div><div style="display:flex;justify-content:space-between"><span class="t">${fd(x.d)}</span><span>${x.kids} уч. · ${x.n} запусків · ${x.m} хв</span></div><div class="bar"><i style="width:${Math.round(x.m/mx*100)}%"></i></div></div>`).join('')||'<p class="s">Немає даних.</p>'}
+  <button class="cta ghost" id="skx">Змінити код доступу</button>`,parents);
+  wireBack(parents);$('skx').onclick=()=>{delete P.statsKey;save();statsScreen()};
+}
+function previewList(){
+  screen(`${topBar('')}<div><h1>🧪 Перегляд свят</h1><p class="s">Бачите лише ви. Діти побачать свято тільки в його день.</p></div>
+  ${PREVIEW?`<button class="cta ghost" id="pv0">↩︎ Повернути звичайний день</button>`:''}
+  <div class="list2">${DB.holidays.map(h=>`<button class="row" data-pv="${h.id}"><span class="ic">${h.e}</span><span class="grow"><span class="t">${esc(h.name)}</span><span class="topics">${h.d?h.d.map(x=>x.split("-").reverse().join(".")).join(", "):"третій четвер травня"}${h.kind!=="holiday"?" · "+esc(h.cat):""}</span></span></button>`).join('')}</div>`,parents);
+  wireBack(parents);
+  if($('pv0'))$('pv0').onclick=()=>{PREVIEW=null;applyHoliday();home()};
+  app.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{PREVIEW=b.dataset.pv;applyHoliday();delete P.hseen[PREVIEW];home()});
+}
+
+/* ---------- Automatic code updates (APK) ---------- */
+// The APK opens a tiny loader (index.html) that runs the newest cached copy of this page if it is newer
+// than the bundled one (app.html). Here we download the newest page from the site in the background.
+const vGt=(a,b)=>{a=String(a).split(".").map(Number);b=String(b).split(".").map(Number);for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return x>y}return false};
+const shellVer=()=>{try{return AB&&AB.version?String(AB.version()):APP_VERSION}catch(e){return APP_VERSION}};
+let CODE_READY=null;
+async function codeUpdate(){
+  try{const r=await fetch(SITE+"index.html?u="+Date.now(),{cache:"no-store"});if(!r.ok)return;const html=await r.text();
+    const m=html.match(/const APP_VERSION="([\d.]+)"/);
+    if(!m||!vGt(m[1],APP_VERSION)||m[1]===localStorage.getItem("zt-bad")||!/<\/html>\s*$/.test(html)||!html.includes("function boot()"))return;
+    if(AB){let c=null;try{c=JSON.parse(localStorage.getItem("zt-code")||"null")}catch(e){}
+      if(!c||c.v!==m[1]){localStorage.setItem("zt-code",JSON.stringify({v:m[1],html,at:Date.now()}));localStorage.removeItem("zt-try")}}
+    CODE_READY=m[1];applyUpdate()}catch(e){}
+}
+// Нова версія застосовується сама, коли дитина на головному екрані (не посеред тесту чи гри)
+function applyUpdate(){
+  if(!CODE_READY||!onHome||document.visibilityState!=="visible"||document.querySelector('.modal,.hsplash,.ctoast'))return;
+  try{if(sessionStorage.getItem("zt-skip")===CODE_READY)return}catch(e){}
+  try{localStorage.setItem("zt-upd",CODE_READY)}catch(e){}
+  if(AB)location.replace("index.html");else location.replace(location.pathname+"?u="+Date.now());
+}
+function infoToast(html){const el=document.createElement('button');el.className='ctoast';el.innerHTML=html;el.onclick=()=>el.remove();document.body.appendChild(el);
+  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},5000)}
+function updNotice(){let v=null;try{v=localStorage.getItem("zt-upd");localStorage.removeItem("zt-upd")}catch(e){}
+  if(v&&v!==APP_VERSION){try{sessionStorage.setItem("zt-skip",v)}catch(e){}return}   // не вдалося — не перезавантажуємо по колу
+  if(v&&v===APP_VERSION)setTimeout(()=>infoToast(`<span class="cf">✨</span><span class="cb"><b>Додаток оновився</b><span>Версія ${esc(APP_VERSION)} — нове вже всередині!</span></span>`),1200)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>{CODE_READY?applyUpdate():codeUpdate()},2500)});
+setInterval(()=>{CODE_READY?applyUpdate():codeUpdate()},20*60000);
+
+/* ---------- Boot ---------- */
+function boot(){
+  load();DB=prep(loadData());
+  if(!DB){app.innerHTML=`<h1>Зіркові тести</h1><p>Завантажую питання… Перевір інтернет.</p>`;
+    getJSON(SITE+"data/grade"+gradeOf(P.profile)+".json",15000).then(d=>{DB=prep(d);try{localStorage.setItem("zt-data",JSON.stringify(d))}catch(e){}FACT=pickFact();countLaunch();applyWorld();home();refreshRemote()}).catch(()=>{app.innerHTML=`<h1>Зіркові тести</h1><p>Не вдалося завантажити питання. Підключись до інтернету і відкрий ще раз.</p>`});return}
+  FACT=pickFact();countLaunch();applyWorld();home();refreshRemote();setTimeout(()=>sendUse(false),4000);
+  try{localStorage.removeItem("zt-try")}catch(e){}updNotice();setTimeout(codeUpdate,6000);
+}
+boot();
+</script>
+</body>
+</html>
